@@ -2246,10 +2246,16 @@ async function exportAll(){
       } catch(e){ missing++; data.files.push({...f, path: null}); }
     }
     zipFiles.unshift({name: "corkboard-export.json", data: new TextEncoder().encode(JSON.stringify(data))});
-    const blob = makeZip(zipFiles);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = "corkboard-export-" + new Date().toISOString().slice(0, 10) + ".zip"; document.body.append(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    const blob = makeZip(zipFiles), fname = "corkboard-export-" + new Date().toISOString().slice(0, 10) + ".zip";
+    const dls = !window.CORKBOARD_STANDALONE && window.claude && window.claude.use ? await window.claude.use("downloads").catch(()=>null) : null;
+    if (dls){
+      try { await dls.save({filename: fname, data: blob}); }
+      catch(e){ toast(e && e.code === "declined" ? "Export cancelled." : e && e.code === "host_unavailable" ? "This app can't save files. Open Corkboard in a browser on a computer to export." : "Couldn't save the export file. Try again."); return; }
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = fname; document.body.append(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    }
     toast("Exported " + data.boards.length + " boards, " + data.items.length + " cards and " + (seen.size - missing) + " files." + (missing ? " " + missing + " file" + (missing === 1 ? "" : "s") + " couldn't be read and were left out." : ""));
   } catch(e){ console.error(e); toast("Couldn't export. Try again, and keep this tab open until the download starts."); }
   finally { exporting = false; }
