@@ -205,7 +205,14 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .tbl{border-collapse:collapse;width:100%;font-size:calc(14px * var(--ts));font-variant-numeric:tabular-nums}
 .tbl td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;min-width:40px}
 .tbl tr:first-child td{font-weight:600;background:color-mix(in srgb,var(--line) 45%,transparent)}
-.tbl-wrap{overflow-x:auto}
+.tbl-wrap{overflow-x:auto;position:relative}
+.tbl.fixed{table-layout:fixed}
+.tbl.cut td{white-space:nowrap}
+.tbl.cut td>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl.cut td>div:focus{text-overflow:clip}
+.col-rz{position:absolute;top:0;bottom:0;width:11px;margin-left:-5px;z-index:2;cursor:col-resize;touch-action:none}
+.col-rz::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:3px;border-radius:2px;background:var(--accent);opacity:0;transition:opacity .1s}
+.col-rz:hover::after,.col-rz.on::after{opacity:.85}
 .tbl-tools{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
 .mini{border:1px solid var(--line);background:none;border-radius:5px;padding:2px 8px;font-size:calc(12.5px * var(--ts));color:var(--muted);cursor:pointer}
 .mini:hover{color:var(--ink);border-color:var(--muted)}
@@ -1250,7 +1257,7 @@ function upsert(it, counts){
   let color = it.color || "";
   let extra = "";
   if (it.type === "board"){ const b = S.boards.get(it.target); color = b?.color || ""; extra = (b?.name || "") + "|" + (counts.get(it.target) || 0); }
-  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id)]);
+  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id)]);
   el.dataset.color = color;
   if (el._sig !== sig && !el.contains(document.activeElement)){ build(el, it); el._sig = sig; }
 }
@@ -1438,11 +1445,21 @@ const BUILD = {
     const rows = (it.rows && it.rows.length ? it.rows : [{c:["",""]},{c:["",""]}]).map(r => ({c: [...(r.c || [])]}));
     const ncol = () => Math.max(1, ...rows.map(r => r.c.length));
     rows.forEach(r => { while (r.c.length < ncol()) r.c.push(""); });
+    const cut = it.wrap === false;
+    // Column widths are fractions of the table's width (they add up to 1), so they scale when the card is resized.
+    let widths = Array.isArray(it.widths) && it.widths.length === ncol() ? [...it.widths] : null;
     const commit = (delay) => save(it.id, {rows: rows.map(r => ({c: [...r.c]}))}, delay);
+    const saveWidths = () => save(it.id, {widths: widths ? widths.map(w => +w.toFixed(4)) : null}, 0);
     const wrap = h("div", "tbl-wrap"); const tools = h("div", "tbl-tools");
     const draw = () => {
       wrap.textContent = "";
-      const t = h("table", "tbl");
+      const t = h("table", "tbl" + (widths || cut ? " fixed" : "") + (cut ? " cut" : ""));
+      const n = ncol();
+      if (widths || cut){
+        const cg = document.createElement("colgroup");
+        for (let i = 0; i < n; i++){ const c = document.createElement("col"); c.style.width = ((widths ? widths[i] : 1 / n) * 100) + "%"; cg.append(c); }
+        t.append(cg);
+      }
       rows.forEach((r, ri) => {
         const tr = h("tr");
         r.c.forEach((v, ci) => {
@@ -1452,12 +1469,48 @@ const BUILD = {
         t.append(tr);
       });
       wrap.append(t);
+      // Drag the line between two columns to resize them; the table keeps its width.
+      for (let i = 0; i < n - 1; i++){
+        const rz = h("div", "col-rz"); rz.title = "Drag to resize columns";
+        const place = () => { const cs = widths || Array(n).fill(1 / n); rz.style.left = (cs.slice(0, i + 1).reduce((x, y) => x + y, 0) * 100) + "%"; };
+        place();
+        rz.addEventListener("pointerdown", ev => {
+          if (ev.button !== 0) return;
+          ev.preventDefault(); ev.stopPropagation();
+          if (!widths){ // start from what's on screen
+            const w = t.getBoundingClientRect().width || 1;
+            widths = [...t.rows[0].cells].map(td => td.getBoundingClientRect().width / w);
+            const sum = widths.reduce((x, y) => x + y, 0); widths = widths.map(x => x / sum);
+            t.classList.add("fixed");
+            if (!t.querySelector("colgroup")){ const cg = document.createElement("colgroup"); widths.forEach(x => { const c = document.createElement("col"); c.style.width = x * 100 + "%"; cg.append(c); }); t.prepend(cg); }
+            wrap.querySelectorAll(".col-rz").forEach(r => r._place && r._place());
+          }
+          const tw = t.getBoundingClientRect().width || 1, min = Math.min(0.45, 44 / tw);
+          const x0 = ev.clientX, a0 = widths[i], b0 = widths[i + 1];
+          rz.classList.add("on"); document.body.classList.add("moving"); rz.setPointerCapture(ev.pointerId);
+          const cols = t.querySelectorAll("col");
+          const move = e => {
+            const d = Math.max(min - a0, Math.min(b0 - min, (e.clientX - x0) / tw));
+            widths[i] = a0 + d; widths[i + 1] = b0 - d;
+            cols[i].style.width = widths[i] * 100 + "%"; cols[i + 1].style.width = widths[i + 1] * 100 + "%";
+            wrap.querySelectorAll(".col-rz").forEach(r => r._place && r._place());
+          };
+          const end = e => {
+            rz.removeEventListener("pointermove", move); rz.removeEventListener("pointerup", end); rz.removeEventListener("pointercancel", end);
+            rz.classList.remove("on"); document.body.classList.remove("moving");
+            if (e.type === "pointerup") saveWidths();
+          };
+          rz.addEventListener("pointermove", move); rz.addEventListener("pointerup", end); rz.addEventListener("pointercancel", end);
+        });
+        rz._place = place;
+        wrap.append(rz);
+      }
       tools.textContent = "";
-      const mk = (label, fn, dis) => { const x = h("button", "mini", label); x.disabled = !!dis; x.addEventListener("click", ()=>{ fn(); commit(0); draw(); }); tools.append(x); };
+      const mk = (label, fn, dis) => { const x = h("button", "mini", label); x.disabled = !!dis; x.addEventListener("click", ()=>{ fn(); commit(0); saveWidths(); draw(); }); tools.append(x); };
       mk("+ Row", ()=>rows.push({c: Array(ncol()).fill("")}));
-      mk("+ Column", ()=>rows.forEach(r => r.c.push("")));
+      mk("+ Column", ()=>{ const n0 = ncol(); if (widths){ widths = widths.map(w => w * n0 / (n0 + 1)); widths.push(1 / (n0 + 1)); } rows.forEach(r => r.c.push("")); });
       mk("− Row", ()=>rows.pop(), rows.length <= 1);
-      mk("− Column", ()=>rows.forEach(r => r.c.pop()), ncol() <= 1);
+      mk("− Column", ()=>{ rows.forEach(r => r.c.pop()); if (widths){ widths.pop(); const sum = widths.reduce((x, y) => x + y, 0); widths = widths.map(w => w / sum); } }, ncol() <= 1);
     };
     draw();
     b.append(plain("tbl-title", it.title, "Table title", v => save(it.id, {title: v}), {single: true}), wrap, tools);
@@ -2501,6 +2554,11 @@ function openMenu(id, btn){
   if (it.type === "image" && it.url) item("Replace image", ()=>pickImageFor(id));
   if (it.type === "file" && it.url) item("Replace file", ()=>pickImageFor(id));
   if (it.type === "swatch") item("Edit color", ()=>openSwEd(id));
+  if (it.type === "table"){
+    const cutNow = it.wrap === false;
+    item((cutNow ? "   " : "✓ ") + "Wrap text", ()=>{ save(id, {wrap: true}, 0); render(); });
+    item((cutNow ? "✓ " : "   ") + "Cut off text", ()=>{ save(id, {wrap: false}, 0); render(); });
+  }
   if (["note","todo","table","link","image","swatch","file"].includes(it.type)) item("Duplicate", ()=>duplicate(id));
   item(it.type === "board" ? "Delete board…" : "Delete", ()=>removeItem(id), "danger");
   document.body.append(m); menuEl = m;
@@ -2624,7 +2682,7 @@ function toast(msg, action){
 }
 
 /* ---------- templates ---------- */
-const FIELDS = {file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
+const FIELDS = {file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
 const specW = s => s.t === "column" ? 300 : (s.w || DEFW[s.t] || 260);
 /* Rough height of a card spec, used to lay templates out and draw their previews. */
 function estH(s, w, inCol){
