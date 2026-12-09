@@ -133,6 +133,19 @@ if (Test-Path $ts) {
   Write-Host "Tailscale isn't installed on this PC. Install it from tailscale.com/download, sign in with the same account as your other devices, then run this script again." -ForegroundColor Yellow
 }
 
+Step "Desktop shortcut"
+try {
+  $lnk = Join-Path ([Environment]::GetFolderPath("CommonDesktopDirectory")) "Update Corkboard.lnk"
+  $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+  $sc.TargetPath = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+  $sc.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Repo\windows\update.ps1`""
+  $sc.WorkingDirectory = $Repo
+  $sc.IconLocation = (Join-Path $env:SystemRoot "System32\shell32.dll") + ",238"
+  $sc.Description = "Get the newest Corkboard from GitHub and install it"
+  $sc.Save()
+  Write-Host "Added an Update Corkboard shortcut to the desktop."
+} catch { Write-Host "Couldn't add the desktop shortcut: $($_.Exception.Message)" -ForegroundColor Yellow }
+
 Write-Host ""
 Write-Host "Done. On this PC you can also open Corkboard at $Base" -ForegroundColor Green
 Write-Host "The admin dashboard is at $Base/_/"

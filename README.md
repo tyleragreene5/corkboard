@@ -55,12 +55,14 @@ comments and files. In the new Corkboard, Settings → Import… and choose that
 
 ### Updating
 
+Double-click **Update Corkboard** on the server's desktop and approve the administrator prompt. It pulls
+the newest version from GitHub and reinstalls; your data in `C:\Corkboard\pb_data` is kept. The same by hand:
+
 ```
 cd C:\src\corkboard
 git pull
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
 ```
-Your data in `C:\Corkboard\pb_data` is kept.
 
 ### Backups
 
