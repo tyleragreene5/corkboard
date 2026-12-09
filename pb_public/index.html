@@ -228,7 +228,20 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .t-file .body{padding:var(--pad)}
 .t-file .img-empty{height:120px}
 .file-video{display:block;width:100%;border-radius:4px;background:#000;max-height:460px;margin-bottom:4px}
-.file-audio{display:block;width:100%;margin:2px 0 6px}
+.file-audio{display:none}
+.mbar{display:flex;align-items:center;gap:6px;height:30px;margin:2px 0 3px;padding:0 4px 0 2px;border-radius:15px;background:var(--bg);color:var(--ink);user-select:none}
+.mbar button,.mbar a{width:24px;height:24px;flex:none;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;text-decoration:none}
+.mbar button:hover,.mbar a:hover{background:color-mix(in srgb,var(--muted) 20%,transparent)}
+.mbar svg{width:15px;height:15px}
+.mbar .mt{flex:none;font-size:calc(12px * var(--ts));font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.mbar input[type=range]{-webkit-appearance:none;appearance:none;height:14px;margin:0;background:none;cursor:pointer;min-width:0}
+.mbar input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,0%),color-mix(in srgb,var(--muted) 35%,transparent) var(--p,0%))}
+.mbar input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:color-mix(in srgb,var(--muted) 35%,transparent)}
+.mbar input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+.mbar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--accent);border:0}
+.mbar input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:0}
+.mbar .seek{flex:1}
+
 .file-row{display:flex;align-items:center;gap:12px;padding:0 4px}
 .file-video+.file-row,.file-audio+.file-row{padding-top:6px}
 .file-ic{width:38px;height:46px;flex:none;box-sizing:border-box;border-radius:4px 10px 4px 4px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:calc(10.5px * var(--ts));font-weight:800;letter-spacing:.04em;color:var(--muted)}
@@ -1237,6 +1250,44 @@ function menuBtn(id){
   b.addEventListener("click", e => { e.stopPropagation(); openMenu(id, b); });
   return b;
 }
+const MI = {
+  play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6a.5.5 0 0 0 .77.42l7.2-4.8a.5.5 0 0 0 0-.84l-7.2-4.8A.5.5 0 0 0 5 3.2z"/></svg>',
+  pause: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10" rx=".8"/><rect x="9" y="3" width="3" height="10" rx=".8"/></svg>',
+  vol: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.6L8.5 12.5v-9L5.1 6z"/><path d="M11 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4a5.5 5.5 0 0 1 0 8"/></svg>',
+  mute: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6v4h2.6L8.5 12.5v-9L5.1 6z"/><path d="M11 6l3.5 4M14.5 6L11 10"/></svg>',
+  dl: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.8 7.6L8 10.8l3.2-3.2M3 13h10"/></svg>',
+  full: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg>',
+};
+function fmtTime(t){ if (!isFinite(t)) return "0:00"; t = Math.max(0, Math.floor(t)); const hr = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = String(t % 60).padStart(2, "0"); return hr ? hr + ":" + String(m).padStart(2, "0") + ":" + sec : m + ":" + sec; }
+// A compact player bar for an <audio> or <video>: play, time, a long seek bar, volume, (full screen), download.
+function mediaBar(m, url, name, isVideo){
+  const bar = h("div", "mbar");
+  const btn = (cls, html, label) => { const x = h("button", cls); x.type = "button"; x.innerHTML = html; x.title = label; x.setAttribute("aria-label", label); return x; };
+  const play = btn("mp", MI.play, "Play");
+  const time = h("span", "mt", "0:00 / 0:00");
+  const seek = document.createElement("input"); seek.type = "range"; seek.className = "seek"; seek.min = 0; seek.max = 1000; seek.step = 1; seek.value = 0; seek.setAttribute("aria-label", "Seek");
+  const mute = btn("mm", MI.vol, "Mute");
+  const paint = el => el.style.setProperty("--p", (el.value / el.max * 100) + "%");
+  let scrubbing = false;
+  const upd = () => {
+    const d = m.duration, c = m.currentTime;
+    time.textContent = fmtTime(c) + " / " + fmtTime(d);
+    if (!scrubbing){ seek.value = isFinite(d) && d > 0 ? Math.round(c / d * 1000) : 0; paint(seek); }
+  };
+  play.addEventListener("click", ()=>{ m.paused ? m.play() : m.pause(); });
+  m.addEventListener("play", ()=>{ play.innerHTML = MI.pause; play.title = "Pause"; play.setAttribute("aria-label", "Pause"); });
+  m.addEventListener("pause", ()=>{ play.innerHTML = MI.play; play.title = "Play"; play.setAttribute("aria-label", "Play"); });
+  ["timeupdate", "loadedmetadata", "durationchange", "ended"].forEach(ev => m.addEventListener(ev, upd));
+  seek.addEventListener("input", ()=>{ scrubbing = true; paint(seek); if (isFinite(m.duration)){ m.currentTime = seek.value / 1000 * m.duration; time.textContent = fmtTime(m.currentTime) + " / " + fmtTime(m.duration); } });
+  seek.addEventListener("change", ()=>{ scrubbing = false; });
+  const vsync = () => { mute.innerHTML = m.muted || m.volume === 0 ? MI.mute : MI.vol; mute.title = m.muted ? "Unmute" : "Mute"; };
+  mute.addEventListener("click", ()=>{ m.muted = !m.muted; });
+  m.addEventListener("volumechange", vsync); vsync(); paint(seek);
+  bar.append(play, time, seek, mute);
+  if (isVideo){ const fs = btn("mf", MI.full, "Full screen"); fs.addEventListener("click", ()=>{ (m.requestFullscreen || m.webkitEnterFullscreen || (()=>{})).call(m); }); bar.append(fs); }
+  for (const x of [bar]) x.addEventListener("keydown", ev => ev.stopPropagation());
+  return bar;
+}
 function shell(el, it){
   el.textContent = "";
   const g = h("div", "grip");
@@ -1436,10 +1487,13 @@ const BUILD = {
     }
     const kind = fileKind(it);
     if (kind === "video"){
-      const v = document.createElement("video"); v.className = "file-video"; v.src = url; v.controls = true; v.preload = "metadata"; v.playsInline = true;
-      v.addEventListener("loadedmetadata", sizeCanvas); b.append(v);
+      const v = document.createElement("video"); v.className = "file-video"; v.src = url; v.controls = false; v.preload = "metadata"; v.playsInline = true;
+      v.addEventListener("loadedmetadata", sizeCanvas);
+      v.addEventListener("click", ()=>{ v.paused ? v.play() : v.pause(); });
+      b.append(v, mediaBar(v, url, it.name, true));
     } else if (kind === "audio"){
-      const a = document.createElement("audio"); a.className = "file-audio"; a.src = url; a.controls = true; a.preload = "metadata"; b.append(a);
+      const a = document.createElement("audio"); a.className = "file-audio"; a.src = url; a.preload = "metadata";
+      b.append(a, mediaBar(a, url, it.name, false));
     }
     const ext = ((it.name || "").match(/\.([a-z0-9]{1,4})$/i) || [, kind === "doc" ? "file" : kind])[1].toUpperCase();
     const rowEl = h("div", "file-row");
