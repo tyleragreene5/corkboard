@@ -33,6 +33,21 @@ open device in sync, holds uploaded files, and handles sign-in.
 4. On each device (with Tailscale on), open that address and sign in. On a phone, use Share → Add to
    Home Screen (iPhone) or the ⋮ menu → Add to Home screen / Install app (Android).
 
+### Reaching it from the phone (no VPN): corkboard.tgreene.dev
+
+The phone can't run Tailscale alongside its content blocker (only one VPN app can run at a time), so it
+reaches Corkboard through a Cloudflare Tunnel instead. Laptop and desktop keep using Tailscale.
+
+- **Domain:** `tgreene.dev`, registered with Cloudflare. Each project gets a subdomain.
+- **Tunnel:** Zero Trust → Networks → Tunnels → `corkboard`, running as the cloudflared Windows service on
+  the server. Public hostname `corkboard.tgreene.dev` → HTTP `127.0.0.1:8090`.
+- **Lock:** Zero Trust → Access → Applications → self-hosted app for `corkboard.tgreene.dev`. Policy:
+  Allow, Emails = Tyler's email. Login method: One-time PIN. Session length: 1 month.
+- **Limit:** Cloudflare's free plan caps one upload at 100 MB through this address. Upload big video
+  files from a computer over Tailscale instead.
+- **Adding another project later:** in the same tunnel, add a public hostname such as `cull.tgreene.dev`
+  pointing at that project's port, and add it to the Access application (or create a new one).
+
 ### Moving boards over from the Claude version
 
 In the Claude version, Settings → Export everything… downloads a .zip of your boards, cards, templates,
