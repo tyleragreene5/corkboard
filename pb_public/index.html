@@ -241,6 +241,17 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .mbar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--accent);border:0}
 .mbar input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:0}
 .mbar .seek{flex:1}
+.mvol{position:relative;flex:none;display:grid}
+.vpop{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);display:none;padding:0 0 4px;z-index:50}
+.mvol:hover .vpop,.mvol:focus-within .vpop{display:block}
+.vpop>div{padding:9px 7px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.mbar input.vol{writing-mode:vertical-lr;direction:rtl;width:14px;height:84px;display:block;-webkit-appearance:none;appearance:none;background:none;margin:0;cursor:pointer}
+.mbar input.vol::-webkit-slider-runnable-track{width:4px;height:100%;border-radius:2px;background:linear-gradient(to top,var(--accent) var(--p,100%),color-mix(in srgb,var(--muted) 35%,transparent) var(--p,100%))}
+.mbar input.vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-left:-4px;border-radius:50%;background:var(--accent);border:0}
+.mbar input.vol::-moz-range-track{width:4px;border-radius:2px;background:color-mix(in srgb,var(--muted) 35%,transparent)}
+.mbar input.vol::-moz-range-progress{width:4px;border-radius:2px;background:var(--accent)}
+.mbar input.vol::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:0}
+.card:has(.mvol:hover),.card:has(.mvol:focus-within){z-index:9000!important}
 
 .file-row{display:flex;align-items:center;gap:12px;padding:0 4px}
 .file-video+.file-row,.file-audio+.file-row{padding-top:6px}
@@ -1267,6 +1278,9 @@ function mediaBar(m, url, name, isVideo){
   const time = h("span", "mt", "0:00 / 0:00");
   const seek = document.createElement("input"); seek.type = "range"; seek.className = "seek"; seek.min = 0; seek.max = 1000; seek.step = 1; seek.value = 0; seek.setAttribute("aria-label", "Seek");
   const mute = btn("mm", MI.vol, "Mute");
+  const vol = document.createElement("input"); vol.type = "range"; vol.className = "vol"; vol.min = 0; vol.max = 100; vol.value = 100; vol.setAttribute("aria-label", "Volume");
+  const vpop = h("div", "vpop"), vin = h("div"); vin.append(vol); vpop.append(vin);
+  const mvol = h("div", "mvol"); mvol.append(vpop, mute);
   const paint = el => el.style.setProperty("--p", (el.value / el.max * 100) + "%");
   let scrubbing = false;
   const upd = () => {
@@ -1280,10 +1294,11 @@ function mediaBar(m, url, name, isVideo){
   ["timeupdate", "loadedmetadata", "durationchange", "ended"].forEach(ev => m.addEventListener(ev, upd));
   seek.addEventListener("input", ()=>{ scrubbing = true; paint(seek); if (isFinite(m.duration)){ m.currentTime = seek.value / 1000 * m.duration; time.textContent = fmtTime(m.currentTime) + " / " + fmtTime(m.duration); } });
   seek.addEventListener("change", ()=>{ scrubbing = false; });
-  const vsync = () => { mute.innerHTML = m.muted || m.volume === 0 ? MI.mute : MI.vol; mute.title = m.muted ? "Unmute" : "Mute"; };
+  const vsync = () => { mute.innerHTML = m.muted || m.volume === 0 ? MI.mute : MI.vol; mute.title = m.muted ? "Unmute" : "Mute"; vol.value = m.muted ? 0 : Math.round(m.volume * 100); vol.style.setProperty("--p", vol.value + "%"); };
+  vol.addEventListener("input", ()=>{ m.volume = vol.value / 100; m.muted = m.volume === 0; });
   mute.addEventListener("click", ()=>{ m.muted = !m.muted; });
   m.addEventListener("volumechange", vsync); vsync(); paint(seek);
-  bar.append(play, time, seek, mute);
+  bar.append(play, time, seek, mvol);
   if (isVideo){ const fs = btn("mf", MI.full, "Full screen"); fs.addEventListener("click", ()=>{ (m.requestFullscreen || m.webkitEnterFullscreen || (()=>{})).call(m); }); bar.append(fs); }
   for (const x of [bar]) x.addEventListener("keydown", ev => ev.stopPropagation());
   return bar;
