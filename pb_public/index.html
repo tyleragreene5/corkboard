@@ -173,6 +173,9 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .todo-act button.td-grip{cursor:grab;touch-action:none}
 .todo-act svg{width:14px;height:14px}
 .todo-row.lifting{opacity:.45}
+.todo-add{position:absolute;left:12px;bottom:-11px;z-index:2;height:20px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow);color:var(--muted);font:500 calc(12px * var(--ts))/1 var(--body);white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s}
+.card:hover>.todo-add,.card.sel>.todo-add,.card:focus-within>.todo-add,.todo-add:focus-visible{opacity:1;pointer-events:auto}
+.todo-add:hover{color:var(--ink);border-color:var(--muted)}
 body.sorting,body.sorting *{cursor:grabbing!important}
 .add-row{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 0 0;font-size:calc(13.5px * var(--ts))}
 .add-row:hover{color:var(--accent)}
@@ -1328,9 +1331,11 @@ const BUILD = {
       move(ev);
     };
     draw();
-    const add = h("button", "add-row", "+ Add item");
-    add.addEventListener("click", ()=>{ todos.push({t: "", d: false}); commit(); draw(todos.length - 1); });
-    b.append(title, listEl, add);
+    // Floats on the card's bottom edge on hover or selection, so it never adds height to the list.
+    const add = h("button", "todo-add", "+ Add item"); add.type = "button";
+    add.addEventListener("pointerdown", ev => ev.stopPropagation());
+    add.addEventListener("click", ev => { ev.stopPropagation(); todos.push({t: "", d: false}); commit(); draw(todos.length - 1); });
+    b.append(title, listEl); el.append(add);
   },
   board(el, it){
     const b = shell(el, it);
@@ -2568,7 +2573,7 @@ function estH(s, w, inCol){
   };
   switch (s.t){
     case "note": return 30 + textH(s.html);
-    case "todo": return 30 + (s.title ? 31 : 31) + (s.todos || []).length * 27 + 28;
+    case "todo": return 30 + 31 + (s.todos || []).length * 27 + 6;
     case "table": return 30 + 28 + (s.rows || []).length * 32 + 38;
     case "file": return s.url ? (/video/.test(s.mime || "") ? 22 + Math.round((w - 20) * 9 / 16) + 76 : 96) : 22 + 120 + 16;
     case "image": return 22 + 170 + 28;
