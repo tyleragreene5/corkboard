@@ -190,10 +190,11 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .board-txt{min-width:0;flex:1}
 .board-count{font-size:calc(12.5px * var(--ts));color:var(--muted)}
 .t-column{background:var(--col);padding:0 var(--cgap) var(--cgap);width:300px}
-.col-head{display:flex;align-items:center;gap:6px;padding:10px 4px 8px;cursor:grab;position:relative;box-shadow:inset 0 3px 0 var(--tint);margin:0 calc(-1 * var(--cgap));padding-left:calc(var(--cgap) + 4px);padding-right:8px;border-radius:6px 6px 0 0}
-.col-title{flex:1;min-width:0;font-size:calc(16px * var(--ts));cursor:text}
-.col-count{font-size:calc(12px * var(--ts));color:var(--muted);white-space:nowrap}
-.col-head .menu-btn{position:static;opacity:.6;border:0;background:none;box-shadow:none;width:24px;height:22px}
+.col-head{display:block;height:auto;text-align:center;padding:16px 28px 10px;cursor:grab;position:relative;box-shadow:inset 0 3px 0 var(--tint);margin:0 calc(-1 * var(--cgap));border-radius:6px 6px 0 0}
+.col-title{display:block;min-width:0;font-size:calc(17px * var(--ts));line-height:1.25;text-align:center;cursor:text;overflow-wrap:anywhere}
+.col-count{display:block;margin-top:3px;min-height:1.2em;font-size:calc(12px * var(--ts));color:var(--muted)}
+.col-count:empty{min-height:0;margin:0}
+.col-head .menu-btn{position:absolute;top:8px;right:6px;opacity:.6;border:0;background:none;box-shadow:none;width:24px;height:22px}
 .col-list{display:flex;flex-direction:column;gap:var(--cgap);min-height:56px;border-radius:5px}
 .col-list.empty{border:1.5px dashed var(--line);align-items:center;justify-content:center}
 .col-list.empty::after{content:"Drop cards here";font-size:calc(12.5px * var(--ts));color:var(--muted)}
@@ -1221,7 +1222,7 @@ function renderInner(){
       i++;
     }
     L.classList.toggle("empty", kids.length === 0);
-    const cc = colEl.querySelector(".col-count"); if (cc) cc.textContent = kids.length ? kids.length + (kids.length === 1 ? " card" : " cards") : "";
+    const cc = colEl.querySelector(".col-count"); if (cc){ const nf = kids.filter(k => k.type === "file").length, nc = kids.length - nf, pl = (n, w) => n + " " + w + (n === 1 ? "" : "s"); cc.textContent = [nc && pl(nc, "card"), nf && pl(nf, "file")].filter(Boolean).join(", "); }
   }
   emptyEl.hidden = list.length > 0;
   sizeCanvas(); markSel();
