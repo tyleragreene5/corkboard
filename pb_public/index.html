@@ -209,7 +209,8 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .tbl.fixed{table-layout:fixed}
 .tbl.cut td{white-space:nowrap}
 .tbl.cut td>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbl.cut td>div:focus{text-overflow:clip}
+.tbl.cut td:focus-within{white-space:normal}
+.tbl.cut td>div:focus{white-space:normal;overflow:visible;text-overflow:clip}
 .col-rz{position:absolute;top:0;bottom:0;width:11px;margin-left:-5px;z-index:2;cursor:col-resize;touch-action:none}
 .col-rz::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:3px;border-radius:2px;background:var(--accent);opacity:0;transition:opacity .1s}
 .col-rz:hover::after,.col-rz.on::after{opacity:.85}
@@ -1441,6 +1442,39 @@ const BUILD = {
     } else if (document.activeElement !== el._title) el._title.textContent = it.title || "";
   },
   table(el, it){
+    // Move between cells like a spreadsheet: Enter = down, Tab = right (Shift reverses), arrows at the text's edge.
+    const focusCell = (t, r, c, atStart) => {
+      const td = t.rows[r] && t.rows[r].cells[c]; const ed = td && td.firstElementChild; if (!ed) return false;
+      ed.focus(); const sel = getSelection(), rg = document.createRange();
+      rg.selectNodeContents(ed); rg.collapse(!!atStart); sel.removeAllRanges(); sel.addRange(rg); return true;
+    };
+    const cellKey = (ev, t, r, c, ed) => {
+      const nr = t.rows.length, nc = t.rows[r].cells.length, k = ev.key;
+      const plainKey = !ev.ctrlKey && !ev.metaKey && !ev.altKey;
+      const go = (rr, cc, start) => { ev.preventDefault(); focusCell(t, rr, cc, start); };
+      if (!plainKey || ev.isComposing) return;
+      if (k === "Enter"){
+        const rr = r + (ev.shiftKey ? -1 : 1); if (rr >= 0 && rr < nr) go(rr, c, false); else ev.preventDefault(); return;
+      }
+      if (k === "Tab"){
+        let rr = r, cc = c + (ev.shiftKey ? -1 : 1);
+        if (cc < 0){ rr--; cc = nc - 1; } else if (cc >= nc){ rr++; cc = 0; }
+        if (rr >= 0 && rr < nr) go(rr, cc, ev.shiftKey ? false : true); return; // past the first/last cell, Tab leaves the table as usual
+      }
+      if (ev.shiftKey || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(k)) return;
+      const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return;
+      const pre = document.createRange(); pre.selectNodeContents(ed); pre.setEnd(sel.anchorNode, sel.anchorOffset);
+      const off = pre.toString().length, len = ed.textContent.length;
+      if (k === "ArrowLeft"){ if (off === 0 && c > 0) go(r, c - 1, false); return; }
+      if (k === "ArrowRight"){ if (off === len && c < nc - 1) go(r, c + 1, true); return; }
+      // Up and Down: only when the caret is on the first / last line of a wrapped cell
+      const cr = sel.getRangeAt(0).cloneRange(); cr.collapse(true);
+      const rect = cr.getClientRects()[0], all = [...(() => { const a = document.createRange(); a.selectNodeContents(ed); return a.getClientRects(); })()];
+      let first = true, last = true;
+      if (rect && all.length){ const tops = all.map(x => x.top), bots = all.map(x => x.bottom); first = rect.top <= Math.min(...tops) + 2; last = rect.bottom >= Math.max(...bots) - 2; }
+      if (k === "ArrowUp" && first && r > 0) go(r - 1, c, false);
+      else if (k === "ArrowDown" && last && r < nr - 1) go(r + 1, c, false);
+    };
     const b = shell(el, it);
     const rows = (it.rows && it.rows.length ? it.rows : [{c:["",""]},{c:["",""]}]).map(r => ({c: [...(r.c || [])]}));
     const ncol = () => Math.max(1, ...rows.map(r => r.c.length));
@@ -1464,6 +1498,7 @@ const BUILD = {
         const tr = h("tr");
         r.c.forEach((v, ci) => {
           const td = h("td"); const c = plain("", v, ri === 0 ? "Heading" : "", val => { rows[ri].c[ci] = val; commit(); });
+          c.addEventListener("keydown", ev => cellKey(ev, t, ri, ci, c));
           td.append(c); tr.append(td);
         });
         t.append(tr);
