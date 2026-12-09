@@ -164,6 +164,16 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .todo-row input{margin:3px 0 0;width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
 .todo-text{flex:1;min-width:0}
 .todo-row.done .todo-text{color:var(--muted);text-decoration:line-through}
+.todo-act{display:flex;gap:1px;flex:none;margin:-1px -4px 0 0;opacity:0;transition:opacity .12s}
+.todo-row:hover .todo-act,.todo-row:focus-within .todo-act,.todo-row.lifting .todo-act{opacity:1}
+@media (hover:none){.todo-act{opacity:.55}}
+.todo-act button{width:22px;height:22px;padding:0;border:0;border-radius:5px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.todo-act button:hover{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--ink)}
+.todo-act button.td-del:hover{color:var(--danger)}
+.todo-act button.td-grip{cursor:grab;touch-action:none}
+.todo-act svg{width:14px;height:14px}
+.todo-row.lifting{opacity:.45}
+body.sorting,body.sorting *{cursor:grabbing!important}
 .add-row{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 0 0;font-size:calc(13.5px * var(--ts))}
 .add-row:hover{color:var(--accent)}
 .t-board .body{display:flex;align-items:center;gap:12px;padding:calc(var(--pad) + 4px);cursor:pointer}
@@ -1281,9 +1291,41 @@ const BUILD = {
           if (ev.key === "Enter"){ ev.preventDefault(); todos.splice(i + 1, 0, {t: "", d: false}); commit(); draw(i + 1); }
           else if (ev.key === "Backspace" && !tx.textContent){ ev.preventDefault(); todos.splice(i, 1); commit(); draw(Math.max(0, i - 1)); }
         }});
-        r.append(cb, tx); listEl.append(r);
+        const act = h("div", "todo-act");
+        const grip = h("button", "td-grip"); grip.type = "button"; grip.title = "Drag to reorder"; grip.setAttribute("aria-label", "Drag to reorder");
+        grip.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="6" cy="12" r="1.2"/><circle cx="10" cy="12" r="1.2"/></svg>';
+        const del = h("button", "td-del"); del.type = "button"; del.title = "Delete item"; del.setAttribute("aria-label", "Delete item");
+        del.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg>';
+        del.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
+        del.addEventListener("click", ev => { ev.stopPropagation(); todos.splice(i, 1); commit(0); draw(); });
+        grip.addEventListener("pointerdown", ev => sortStart(ev, r, i, grip));
+        act.append(grip, del);
+        r.append(cb, tx, act); listEl.append(r);
       });
       if (focusIdx != null){ const t = listEl.querySelectorAll(".todo-text")[focusIdx]; if (t) caretEnd(t); else title.focus(); }
+    };
+    // Drag an item by its grip; a line shows where it will land.
+    const sortStart = (ev, row, from, grip) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (document.activeElement && row.contains(document.activeElement)) document.activeElement.blur();
+      const rows = [...listEl.querySelectorAll(".todo-row")];
+      const line = h("div", "drop-line"); let to = from;
+      row.classList.add("lifting"); document.body.classList.add("sorting");
+      grip.setPointerCapture(ev.pointerId);
+      const move = e => {
+        let k = rows.length;
+        for (let j = 0; j < rows.length; j++){ const rc = rows[j].getBoundingClientRect(); if (e.clientY < rc.top + rc.height / 2){ k = j; break; } }
+        to = k; listEl.insertBefore(line, rows[k] || null);
+      };
+      const end = e => {
+        grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", end); grip.removeEventListener("pointercancel", end);
+        line.remove(); row.classList.remove("lifting"); document.body.classList.remove("sorting");
+        const dest = to > from ? to - 1 : to;
+        if (e.type === "pointerup" && dest !== from){ const [m] = todos.splice(from, 1); todos.splice(dest, 0, m); commit(0); draw(); }
+      };
+      grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+      move(ev);
     };
     draw();
     const add = h("button", "add-row", "+ Add item");
