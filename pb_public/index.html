@@ -173,8 +173,8 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .todo-act button.td-grip{cursor:grab;touch-action:none}
 .todo-act svg{width:14px;height:14px}
 .todo-row.lifting{opacity:.45}
-.todo-list{padding-bottom:18px}
-.todo-add{position:absolute;left:36px;bottom:5px;z-index:2;height:16px;padding:0;border:0;background:none;color:var(--muted);font:500 calc(12px * var(--ts))/16px var(--body);white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s}
+.todo-list{padding-bottom:3px}
+.todo-add{position:absolute;left:36px;bottom:2px;z-index:2;height:13px;padding:0;border:0;background:none;color:var(--muted);font:500 calc(11px * var(--ts))/13px var(--body);white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s}
 .card:hover>.todo-add,.card.sel>.todo-add,.card:focus-within>.todo-add,.todo-add:focus-visible{opacity:1;pointer-events:auto}
 @media (hover:none){.todo-add{opacity:.6;pointer-events:auto}}
 .todo-add:hover{color:var(--accent)}
@@ -2575,7 +2575,7 @@ function estH(s, w, inCol){
   };
   switch (s.t){
     case "note": return 30 + textH(s.html);
-    case "todo": return 30 + 31 + (s.todos || []).length * 27 + 24;
+    case "todo": return 30 + 31 + (s.todos || []).length * 27 + 8;
     case "table": return 30 + 28 + (s.rows || []).length * 32 + 38;
     case "file": return s.url ? (/video/.test(s.mime || "") ? 22 + Math.round((w - 20) * 9 / 16) + 76 : 96) : 22 + 120 + 16;
     case "image": return 22 + 170 + 28;
