@@ -1,0 +1,67 @@
+# Corkboard
+
+A board app for planning shoots and films: notes, to-dos, columns, tables, links, images, files,
+colour swatches, nested boards, templates and comments.
+
+It runs on [PocketBase](https://pocketbase.io), a single program that stores the boards, keeps every
+open device in sync, holds uploaded files, and handles sign-in.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `pb_public/index.html` | The whole app (markup, styles and script in one file) |
+| `pb_public/adapter.js` | Connects the app to PocketBase, and the sign-in screen |
+| `pb_public/manifest.webmanifest`, icons | Lets phones and computers install Corkboard like an app |
+| `pb_public/vendor/pocketbase.umd.js` | PocketBase's browser library (v0.29.0) |
+| `pb_migrations/` | The database layout; PocketBase applies new files on start |
+| `windows/install.ps1` | Sets Corkboard up on a Windows PC, and updates it later |
+
+## Set up on the home server (Windows)
+
+1. Install [Git for Windows](https://git-scm.com/download/win), then in PowerShell:
+   `git clone https://github.com/<you>/corkboard.git C:\src\corkboard`
+2. Install [Tailscale](https://tailscale.com/download) on the server and sign in with the same account as
+   your other devices. In the Tailscale admin console, under DNS, turn on MagicDNS and HTTPS Certificates.
+3. Open PowerShell as Administrator, then:
+   ```
+   cd C:\src\corkboard
+   powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
+   ```
+   It asks for the email and password you'll sign in with, then prints Corkboard's address,
+   like `https://server-name.your-tailnet.ts.net`.
+4. On each device (with Tailscale on), open that address and sign in. On a phone, use Share → Add to
+   Home Screen (iPhone) or the ⋮ menu → Add to Home screen / Install app (Android).
+
+### Moving boards over from the Claude version
+
+In the Claude version, Settings → Export everything… downloads a .zip of your boards, cards, templates,
+comments and files. In the new Corkboard, Settings → Import… and choose that file. Import only once.
+
+### Updating
+
+```
+cd C:\src\corkboard
+git pull
+powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
+```
+Your data in `C:\Corkboard\pb_data` is kept.
+
+### Backups
+
+PocketBase makes a backup every night at 3:00 in `C:\Corkboard\pb_data\backups` and keeps the last 3.
+Copy that folder to another drive or cloud storage now and then; the admin dashboard
+(`http://127.0.0.1:8090/_/` on the server) can also restore one.
+
+## Working on it with Claude
+
+Run PocketBase locally from the repository folder:
+
+```
+pocketbase serve --dir pb_data --publicDir pb_public --migrationsDir pb_migrations
+pocketbase superuser upsert you@example.com a-long-password --dir pb_data
+```
+
+Then make an account in the dashboard (http://127.0.0.1:8090/_/ → users → New record) and open
+http://127.0.0.1:8090. Changes to the database layout go in a new file in `pb_migrations/`; never edit
+one that has already run on the server.

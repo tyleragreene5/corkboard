@@ -1,0 +1,6 @@
+pb_data/
+pocketbase
+pocketbase.exe
+*.zip
+.DS_Store
+Thumbs.db
