@@ -29,7 +29,7 @@ button{font:inherit;color:inherit}
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#D07A1E">
+<meta name="theme-color" content="#1F242A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Corkboard">
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit}
 .tool-ghost svg{width:22px;height:22px;color:var(--ink)}
 .tool-ghost.off{opacity:.45}
 .tool-ghost.into{width:200px!important;height:44px!important}
-@media (max-width:600px){body{grid-template-columns:1fr;grid-template-rows:52px 1fr 64px;grid-template-areas:"top" "view" "tools"}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 8px;overflow-x:auto;overflow-y:hidden;justify-content:flex-start}.tools hr{display:none}.tool{flex:0 0 56px}.brand span,.brand{font-size:0;gap:0}.brand svg{width:22px}}
+@media (max-width:600px){body{grid-template-columns:1fr;grid-template-rows:40px 1fr 46px;grid-template-areas:"top" "view" "tools"}.top{gap:8px;padding:0 8px}.hbtn{padding:3px 7px}.hbtn svg{width:16px;height:16px}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:0 4px;gap:0;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tools hr{display:none}.tool{flex:0 0 54px;width:54px;gap:0;padding:3px 0 2px;font-size:10px}.tool svg{width:20px;height:20px}.brand span,.brand{font-size:0;gap:0}.brand svg{width:20px;height:20px}}
 </style>
 <aside class="tools" aria-label="Add to board">
   <button class="tool" data-add="note" title="Add a note (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Note</button>
@@ -132,7 +132,7 @@ button{font:inherit;color:inherit}
 .zoom button:hover{background:var(--bg)}
 .zoom #z-pct{font-size:12.5px;font-weight:600;min-width:50px;font-variant-numeric:tabular-nums}
 .zoom svg{width:17px;height:17px}
-@media (max-width:600px){.zoom{bottom:80px}}
+@media (max-width:600px){.zoom{bottom:56px;right:10px}}
 body.moving,body.moving *{user-select:none!important;-webkit-user-select:none!important}
 .tools,.top,.grip,.col-head,.board-count,.t-board .body{user-select:none;-webkit-user-select:none}
 .card{font-size:calc(15px * var(--ts));position:absolute;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);box-sizing:border-box;--tint:transparent}
@@ -1133,7 +1133,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "a3024139eb";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "230fad2b33";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2375,6 +2375,9 @@ function applyPrefs(){
   R.dataset.density = prefs.density || "comfortable";
   R.style.setProperty("--ts", String(prefs.ts || 1));
   $("#z-pct").textContent = Math.round(ZOOM * 100) + "%";
+  /* tint the phone's system bars to match the toolbars */
+  const tc = getComputedStyle(R).getPropertyValue("--card").trim(), tm = document.querySelector('meta[name="theme-color"]');
+  if (tc && tm) tm.setAttribute("content", tc);
 }
 function setZoom(z, cx, cy){
   z = Math.min(ZMAX, Math.max(ZMIN, z));
