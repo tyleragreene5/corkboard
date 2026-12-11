@@ -94,3 +94,7 @@ The pencil button (first in the toolbar) opens a quick-note sheet: text plus pho
 ## Trash
 
 Deleting a card, note or board moves it to the trash (the trash button, bottom left on a computer, and in the bottom bar on a phone) for 30 days. Everything deleted together is restored together; if its board is gone it comes back on Home. "Delete forever" and "Empty trash" remove the records immediately and also delete uploaded files nothing else uses. Anything older than 30 days is purged the next time the app is open. Nightly backups of the database folder still contain deleted data until they rotate out.
+
+## Undo and redo
+
+Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: adding, deleting, moving or editing cards and boards. There are buttons in the top bar on a computer and in the bottom bar on a phone, greyed out when there's nothing to undo or redo. History lives in the open page (up to 100 steps) and starts fresh on reload. Changes that arrive from other devices aren't part of your history. While you're typing inside a card, Ctrl+Z undoes the text as usual.

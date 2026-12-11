@@ -88,6 +88,8 @@ button{font:inherit;color:inherit}
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M3 10h5"/></svg>Corkboard</div>
   <nav class="crumbs" id="crumbs" aria-label="Board path"></nav>
   <div class="status" id="status" role="status">Connecting…</div>
+  <button class="hbtn" id="undo-btn" disabled aria-label="Undo" title="Nothing to undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11H11" transform="translate(0 -3)"/></svg></button>
+  <button class="hbtn" id="redo-btn" disabled aria-label="Redo" title="Nothing to redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-8.5a5.5 5.5 0 0 0 0 11H13" transform="translate(0 -3)"/></svg></button>
   <button class="hbtn" id="inbox-btn" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13l2.5-7h13L21 13v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Inbox</span><i class="ibadge" id="inbox-badge" hidden></i></button>
   <button class="hbtn" id="cm-btn" hidden aria-expanded="false" title="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Comments</span><i class="cm-count" hidden></i></button>
   <button class="hbtn" id="save-tpl" hidden title="Save this board's layout as a template"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><path d="M17.5 12v9M13 16.5h9"/></svg><span>Save as template</span></button>
@@ -165,8 +167,8 @@ body.ibx-open .zoom{right:346px}
 .mv-list button{text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 8px;border-radius:6px;cursor:pointer}
 .mv-list button:hover,.mv-list button:focus-visible{background:var(--bg)}
 .mv-list small{color:var(--muted);display:block;font-size:12px}
-.tpop{display:contents}.tools .tool{touch-action:none;-webkit-touch-callout:none}body.tdragging .tpop{visibility:hidden}#add-tool{display:none}#trash-tool{margin-top:auto;position:sticky;bottom:-10px;background:var(--card);box-shadow:0 0 0 8px var(--card);z-index:2}
-@media (max-width:600px){#add-tool{display:flex}#trash-tool{margin-top:0;position:static;box-shadow:none;bottom:auto}.tools{justify-content:space-around!important}.tools .tool{flex:1 1 0!important;width:auto!important}.tools>hr{display:none}
+#undo-tool,#redo-tool{display:none}.hbtn:disabled,.tool:disabled{opacity:.35;cursor:default;pointer-events:none}#undo-btn{margin-left:auto}.tpop{display:contents}.tools .tool{touch-action:none;-webkit-touch-callout:none}body.tdragging .tpop{visibility:hidden}#add-tool{display:none}#trash-tool{margin-top:auto;position:sticky;bottom:-10px;background:var(--card);box-shadow:0 0 0 8px var(--card);z-index:2}
+@media (max-width:600px){#undo-btn,#redo-btn{display:none}#undo-tool,#redo-tool{display:flex}#add-tool{display:flex}#trash-tool{margin-top:0;position:static;box-shadow:none;bottom:auto}.tools{justify-content:space-around!important}.tools .tool{flex:1 1 0!important;width:auto!important}.tools>hr{display:none}
 .tpop{display:none;position:fixed;left:8px;right:8px;bottom:54px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;grid-template-columns:repeat(4,1fr);gap:2px}
 .tools.open .tpop{display:grid}.tpop hr{display:none}.tpop .tool{width:auto!important;flex:none!important;padding:8px 0 6px!important;font-size:11px!important}.tpop .tool svg{width:24px!important;height:24px!important}
 #add-tool[aria-expanded=true]{background:var(--bg);color:var(--ink)}}
@@ -193,6 +195,8 @@ body.ibx-open .zoom{right:346px}
   <button class="tool" data-add="swatch" title="Add a color swatch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5s-6 6.6-6 10.5a6 6 0 0 0 12 0c0-3.9-6-10.5-6-10.5z"/><path d="M9.2 14.5a2.8 2.8 0 0 0 2.8 2.8"/></svg>Color</button>
   </div>
   <button class="tool" id="add-tool" aria-expanded="false" title="Add an item to the board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
+  <button class="tool" id="undo-tool" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11H11" transform="translate(0 -3)"/></svg>Undo</button>
+  <button class="tool" id="redo-tool" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-8.5a5.5 5.5 0 0 0 0 11H13" transform="translate(0 -3)"/></svg>Redo</button>
   <button class="tool" id="trash-tool" title="Trash: restore or permanently delete things you've deleted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>Trash</button>
 </aside>
 
@@ -678,7 +682,7 @@ function makeLocalStore(){
   };
 }
 function put(p){
-  inflight++; showStatus();
+  inflight++; showStatus(); histSoon();
   Promise.resolve(p).catch(fail).finally(()=>{ inflight--; showStatus(); });
 }
 function fail(err){
@@ -699,7 +703,7 @@ function save(id, patch, delay=450){
   let p = pend.get(id); if (!p) { p = {patch:{}}; pend.set(id, p); }
   Object.assign(p.patch, patch);
   clearTimeout(p.t); p.t = setTimeout(()=>flush(id), delay);
-  showStatus();
+  showStatus(); histSoon();
 }
 function flush(id){
   const p = pend.get(id); if (!p) return;
@@ -739,7 +743,7 @@ function onBoards(rows){
   for (const [id, t] of S.trash.boards) if (bdeleting.has(id) && !T.has(id) && !bpurging.has(id)) T.set(id, t);
   for (const id of creating) if (!m.has(id) && S.boards.has(id)) m.set(id, S.boards.get(id));
   for (const id of [...creating]) if (rows.some(r=>r[0]===id)) creating.delete(id);
-  S.trash.boards = T; S.boards = m; S.ready.b = true; render();
+  histRemote('b', S.boards, m); S.trash.boards = T; S.boards = m; S.ready.b = true; render();
 }
 function onItems(rows){
   const m = new Map(), T = new Map(), seen = new Set();
@@ -763,7 +767,7 @@ function onItems(rows){
     if (seen.has(id)) creating.delete(id);
     else if (S.items.has(id)) m.set(id, S.items.get(id));
   }
-  S.items = m; S.ready.i = true; render();
+  histRemote('i', S.items, m); S.items = m; S.ready.i = true; render();
 }
 function start(){
   showStatus();
@@ -1238,7 +1242,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "1882260f3f";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "a225e686fa";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1319,7 +1323,7 @@ $("#cm-btn").addEventListener("click", ()=>cmTogglePanel());
 $("#cm-tool").addEventListener("click", ()=>cmSetMode(!CM.mode));
 function render(){
   { const sb = $("#save-tpl"); if (sb){ const has = S.cur !== INBOX && [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; } }
-  try { renderInner(); updateInboxBadge(); syncInboxPanel(); if (trashDraw) trashDraw(); maybeAutoPurge(); }
+  histSoon(); try { renderInner(); updateInboxBadge(); syncInboxPanel(); if (trashDraw) trashDraw(); maybeAutoPurge(); }
   catch(e){ console.error(e); $("#loading").hidden = true; toast("Something went wrong drawing this board (" + e.message + "). Reload to try again."); }
 }
 function renderInner(){
@@ -2904,7 +2908,7 @@ function deleteSelected(){
       plainIds.push(id);
     }
     if (plainIds.length) tgs.push(deleteItems(plainIds, false));
-    toast(ids.length + " cards moved to trash", {label: "Undo", fn: ()=>tgs.forEach(g => restoreGroup(g, {quiet: true}))});
+    toast(ids.length + " cards moved to trash", {label: "Undo", fn: ()=>undoDelete(tgs)});
   };
   if (boards.length) modal({title: "Delete " + ids.length + " cards?", text: "This includes " + (boards.length === 1 ? "a board" : boards.length + " boards") + " and everything inside " + (boards.length === 1 ? "it" : "them") + ". It all goes to the trash, where you can restore it for " + TRASH_DAYS + " days.", ok: "Delete", danger: true, onOk: run});
   else run();
@@ -2923,7 +2927,7 @@ function deleteItems(ids, undoable, opts = {}){
   for (const id of ids) S.sel.delete(id);
   render();
   if (undoable && done.length){
-    toast(done.length === 1 ? "Card moved to trash" : done.length + " cards moved to trash", {label: "Undo", fn: ()=>restoreGroup(tg)});
+    toast(done.length === 1 ? "Card moved to trash" : done.length + " cards moved to trash", {label: "Undo", fn: ()=>undoDelete([tg])});
   }
   return tg;
 }
@@ -2938,7 +2942,7 @@ function deleteBoardDeep(card, quiet){
     S.trash.boards.set(bid, {...b, deleted: now, tg}); bdeleting.add(bid); S.boards.delete(bid);
     put(store.update("boards", bid, {deleted: now, tg}));
   }
-  render(); if (!quiet) toast("Board moved to trash", {label: "Undo", fn: ()=>restoreGroup(tg)});
+  render(); if (!quiet) toast("Board moved to trash", {label: "Undo", fn: ()=>undoDelete([tg])});
   return tg;
 }
 function renameBoard(bid){
@@ -3272,6 +3276,7 @@ function moveToBoard(ids, target, opts = {}){
   toast("Moved to " + boardName(target) + ".", {label: "Open", fn: ()=>go(target)});
 }
 $("#qn-tool").addEventListener("click", ()=>openQuick());
+["#undo-btn","#undo-tool"].forEach(q => $(q).addEventListener("click", histUndo)); ["#redo-btn","#redo-tool"].forEach(q => $(q).addEventListener("click", histRedo));
 { const tools = $(".tools"), addB = $("#add-tool"), pop = $("#tpop");
   const setOpen = o => { tools.classList.toggle("open", o); addB.setAttribute("aria-expanded", o ? "true" : "false"); };
   addB.addEventListener("click", e => { e.stopPropagation(); setOpen(!tools.classList.contains("open")); });
@@ -4045,6 +4050,122 @@ function openGallery(bid, startCat){
 }
 $("#empty-tpl").addEventListener("click", ()=>openGallery(S.cur));
 
+
+/* ---------- undo / redo ----------
+   Every change you make is noticed by comparing the board against a snapshot a moment after you stop (so a whole
+   drag or a burst of typing is one step). Changes that arrive from other devices only update the snapshot. */
+const HIST = {undo: [], redo: [], base: new Map(), t: null, maxT: 0, ready: false, busy: false};
+const H_IGN = new Set(["id", "z", "updated", "deleted", "tg"]);
+function hOne(o){
+  const keys = Object.keys(o).filter(k => !H_IGN.has(k) && o[k] !== undefined && o[k] !== null).sort(), c = {};
+  for (const k of keys) c[k] = o[k];
+  return {s: JSON.stringify(c), d: JSON.parse(JSON.stringify(o))};
+}
+function hSnap(){
+  const m = new Map();
+  for (const it of S.items.values()){ if (uploading.has(it.id)) continue; m.set("i:" + it.id, hOne(it)); }
+  for (const b of S.boards.values()) m.set("b:" + b.id, hOne(b));
+  return m;
+}
+function histRemote(kind, prev, next){
+  if (!HIST.ready || HIST.busy) return;
+  const pre = kind + ":", gone = kind === "i" ? deleting : bdeleting;
+  for (const [id, d] of next){
+    const p = prev.get(id), n = hOne(d);
+    if (!p || hOne(p).s !== n.s) HIST.base.set(pre + id, n);
+  }
+  for (const id of prev.keys()) if (!next.has(id) && !gone.has(id) && !uploading.has(id)) HIST.base.delete(pre + id);
+}
+function histSoon(){
+  if (HIST.busy) return;
+  const now = Date.now(); if (!HIST.maxT) HIST.maxT = now;
+  clearTimeout(HIST.t);
+  HIST.t = setTimeout(histTick, now - HIST.maxT > 3000 ? 0 : 450);
+}
+function histLabel(ch){
+  const it = ch.filter(c => c.k === "i"), made = it.filter(c => !c.before).length, gone = it.filter(c => !c.after).length;
+  const n = x => x === 1 ? "card" : x + " cards";
+  if (made && !gone) return "Add " + n(made);
+  if (gone && !made) return "Delete " + n(gone);
+  const mv = new Set(["x", "y", "col", "board", "order", "w", "h"]);
+  if (it.length && it.every(c => c.before && c.after && Object.keys({...c.before, ...c.after}).filter(k => !H_IGN.has(k) && JSON.stringify(c.before[k]) !== JSON.stringify(c.after[k])).every(k => mv.has(k)))) return "Move " + n(it.length);
+  if (!it.length && ch.length) return "Edit board";
+  return "Edit";
+}
+function histTick(){
+  clearTimeout(HIST.t); HIST.maxT = 0;
+  if (HIST.busy) return;
+  if (!HIST.ready){ if (S.ready.b && S.ready.i){ HIST.base = hSnap(); HIST.ready = true; histUI(); } return; }
+  const cur = hSnap(), ch = [];
+  for (const [k, c] of cur){ const b = HIST.base.get(k); if (!b) ch.push({k: k[0], id: k.slice(2), before: null, after: c.d}); else if (b.s !== c.s) ch.push({k: k[0], id: k.slice(2), before: b.d, after: c.d}); }
+  for (const [k, b] of HIST.base) if (!cur.has(k)) ch.push({k: k[0], id: k.slice(2), before: b.d, after: null});
+  HIST.base = cur;
+  if (!ch.length) return;
+  const now = Date.now(), last = HIST.undo[HIST.undo.length - 1];
+  if (last && ch.length === 1 && last.changes.length === 1 && now - last.t < 2000 && ch[0].k === last.changes[0].k && ch[0].id === last.changes[0].id && ch[0].before && ch[0].after && last.changes[0].before && last.changes[0].after && !HIST.redo.length){
+    last.changes[0].after = ch[0].after; last.t = now; last.label = histLabel(last.changes);
+    if (hOne(last.changes[0].before).s === hOne(last.changes[0].after).s) HIST.undo.pop();
+  } else { HIST.undo.push({changes: ch, t: now, label: histLabel(ch)}); if (HIST.undo.length > 100) HIST.undo.shift(); }
+  HIST.redo = []; histUI();
+}
+function softDeleteBoard(bid, tg, now){
+  const b = S.boards.get(bid); if (!b) return;
+  S.trash.boards.set(bid, {...b, deleted: now, tg}); bdeleting.add(bid); S.boards.delete(bid);
+  put(store.update("boards", bid, {deleted: now, tg}));
+}
+function histApply(entry, dir){
+  HIST.busy = true;
+  try {
+    flushAll();
+    const tgs = new Set(), softI = [], softB = [], now = Date.now(), tg = uid();
+    for (const c of entry.changes){
+      const target = dir === "undo" ? c.before : c.after, isI = c.k === "i", map = isI ? S.items : S.boards, coll = isI ? "items" : "boards";
+      const cur = map.get(c.id), tr = (isI ? S.trash.items : S.trash.boards).get(c.id);
+      if (!target){
+        if (!cur) continue;
+        if (!c.before && dir === "undo"){                         /* undoing a creation: really remove it */
+          if (isI) deleteItems([c.id], false, {hard: true}); else { map.delete(c.id); bdeleting.add(c.id); put(store.del("boards", c.id)); }
+        } else (isI ? softI : softB).push(c.id);
+      } else {
+        const {id: _x, ...d} = target;
+        if (cur){ if (isI) dropPending(c.id); map.set(c.id, {...d, id: c.id}); put(store.set(coll, c.id, d)); }
+        else if (tr) tgs.add(tr.tg || c.id);
+        else { creating.add(c.id); map.set(c.id, {...d, id: c.id}); put(store.set(coll, c.id, d)); }
+      }
+    }
+    if (softI.length) deleteItems(softI, false, {tg, now});
+    for (const b of softB) softDeleteBoard(b, tg, now);
+    for (const g of tgs) restoreGroup(g, {quiet: true});
+    for (const c of entry.changes){ const t = dir === "undo" ? c.before : c.after; if (t && c.k === "i" && S.items.has(c.id) && S.items.get(c.id).board !== t.board && !tgs.size) S.items.get(c.id).board = t.board; }
+    S.sel.clear();
+    const first = entry.changes.find(c => c.k === "i" && (dir === "undo" ? c.before : c.after));
+    const tb = first && (dir === "undo" ? first.before : first.after).board;
+    if (tb && tb !== S.cur && tb !== INBOX && (tb === HOME || S.boards.has(tb))) go(tb);
+    HIST.base = hSnap(); render();
+  } finally { HIST.busy = false; }
+  histUI();
+}
+function histUndo(){
+  histTick(); if (!HIST.undo.length){ toast("Nothing to undo"); return; }
+  const e = HIST.undo.pop(); histApply(e, "undo"); HIST.redo.push(e); histUI(); toast("Undid: " + e.label);
+}
+function histRedo(){
+  histTick(); if (!HIST.redo.length){ toast("Nothing to redo"); return; }
+  const e = HIST.redo.pop(); histApply(e, "redo"); HIST.undo.push(e); histUI(); toast("Redid: " + e.label);
+}
+/* The toast's Undo after a delete steps back through the history, so Redo works afterwards. */
+function undoDelete(tgs){
+  histTick();
+  const e = HIST.undo[HIST.undo.length - 1];
+  const hit = e && e.changes.some(c => !c.after && ((c.k === "i" ? S.trash.items : S.trash.boards).get(c.id) || {}).tg && tgs.includes((c.k === "i" ? S.trash.items : S.trash.boards).get(c.id).tg));
+  if (hit){ HIST.undo.pop(); histApply(e, "undo"); HIST.redo.push(e); histUI(); } else tgs.forEach(g => restoreGroup(g));
+}
+function histUI(){
+  const u = HIST.undo[HIST.undo.length - 1], r = HIST.redo[HIST.redo.length - 1];
+  for (const [sel, e, nm, key] of [["#undo-btn,#undo-tool", u, "Undo", "Z"], ["#redo-btn,#redo-tool", r, "Redo", "Shift+Z"]])
+    document.querySelectorAll(sel).forEach(b => { b.disabled = !e; b.title = e ? nm + " " + e.label.toLowerCase() + " (Ctrl+" + key + ")" : "Nothing to " + nm.toLowerCase(); });
+}
+
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", e => {
   const t = e.target;
@@ -4053,6 +4174,10 @@ document.addEventListener("keydown", e => {
     if (e.key === "=" || e.key === "+"){ e.preventDefault(); zoomStep(1); return; }
     if (e.key === "-" || e.key === "_"){ e.preventDefault(); zoomStep(-1); return; }
     if (e.key === "0"){ e.preventDefault(); setZoom(1); return; }
+    const zk = e.key.toLowerCase();
+    if ((zk === "z" || zk === "y") && !editing && !document.querySelector(".overlay") && !drag && !rsz && !tdrag){
+      e.preventDefault(); if (zk === "y" || e.shiftKey) histRedo(); else histUndo(); return;
+    }
   }
   if (e.key === "Escape" && CM.mode){ cmSetMode(false); return; }
   if (e.key === "Escape" && CM.pop && !document.querySelector(".overlay")){ cmClosePop(); return; }
