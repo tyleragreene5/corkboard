@@ -409,8 +409,8 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .tbl-h svg{width:11px;height:11px;display:block}
 .tbl-h.r{left:-14px;width:14px;height:22px}.tbl-h.c{top:-14px;height:14px;width:22px}
 .tbl-h.c svg{transform:rotate(90deg)}
-.card:hover .tbl-h,.tbl-h.on,.tbl-wrap:focus-within .tbl-h{opacity:1}
-@media (hover:none){.tbl-h{opacity:.8}.tbl-h.r{left:-16px;width:16px;height:28px}.tbl-h.c{top:-16px;height:16px;width:28px}.tbl-h svg{width:13px;height:13px}}
+.tbl-h.hot,.tbl-h.on,.tbl-h:hover{opacity:1}
+@media (hover:none){.tbl-h.r{left:-16px;width:16px;height:28px}.tbl-h.c{top:-16px;height:16px;width:28px}.tbl-h svg{width:13px;height:13px}}
 .tbl-h:hover{background:color-mix(in srgb,var(--muted) 20%,transparent);color:var(--ink)}.tbl-h.on{background:var(--accent);color:var(--accent-ink)}
 .tbl td.tsel{background:color-mix(in srgb,var(--accent) 18%,transparent)!important}
 .tbl-ind{position:absolute;z-index:4;background:var(--accent);pointer-events:none;border-radius:2px}.tbl-ind.r{left:-14px;right:0;height:3px}.tbl-ind.c{top:-14px;bottom:0;width:3px}
@@ -1371,7 +1371,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "0bfe2bd5aa";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "7bb90ed58e";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1871,6 +1871,12 @@ const BUILD = {
         else { const td = t.rows[0] && t.rows[0].cells[i]; if (td){ x.style.left = (td.offsetLeft + td.offsetWidth / 2 - x.offsetWidth / 2) + "px"; } }
       });
       placeH(); roT = new ResizeObserver(placeH); roT.observe(t);
+      /* only the handles for the row and column you're pointing at (or typing in) show up */
+      const setHot = (r, c) => hs.forEach(([x, k, i]) => x.classList.toggle("hot", (k === "r" && i === r) || (k === "c" && i === c)));
+      const posOf = td => [td.parentNode.rowIndex, td.cellIndex];
+      box.addEventListener("pointermove", e => { const td = e.target.closest && e.target.closest("td"); if (td) setHot(...posOf(td)); });
+      box.addEventListener("pointerleave", () => { const f = document.activeElement && document.activeElement.closest && document.activeElement.closest("td"); if (f && t.contains(f)) setHot(...posOf(f)); else setHot(-1, -1); });
+      t.addEventListener("focusin", e => { const td = e.target.closest("td"); if (td) setHot(...posOf(td)); });
       wrap.addEventListener("focusin", () => { if (tsel){ tsel = null; markSel(); } });
       markSel();
       tools.textContent = "";
