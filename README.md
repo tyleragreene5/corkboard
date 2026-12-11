@@ -82,3 +82,7 @@ pocketbase superuser upsert you@example.com a-long-password --dir pb_data
 Then make an account in the dashboard (http://127.0.0.1:8090/_/ → users → New record) and open
 http://127.0.0.1:8090. Changes to the database layout go in a new file in `pb_migrations/`; never edit
 one that has already run on the server.
+
+## Developing
+
+Before committing any change under `pb_public/`, run `python3 scripts/stamp-build.py`. It writes a build id into `index.html`, which Settings → "Check for updates" compares with the copy the server is serving.

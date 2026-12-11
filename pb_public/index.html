@@ -79,6 +79,7 @@ button{font:inherit;color:inherit}
 .prefs input[type=range]:disabled{opacity:.4}
 .prefs .rng-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
 .prefs .p-row{display:flex;gap:8px}.prefs .p-row .btn{flex:1}
+.prefs .p-ver{flex:1;align-self:center;font-size:13px;color:var(--muted)}.prefs .p-ver+.btn{flex:0 0 auto}.prefs .p-msg{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:1em}
 .prefs .p-acct{display:flex;align-items:center;gap:10px}.prefs .p-acct span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
 .prefs .hint{font-size:12.5px;color:var(--muted);margin:10px 0 0;border-top:1px solid var(--line);padding-top:10px}
 @media (max-width:600px){.hbtn span{display:none}}
@@ -1131,6 +1132,22 @@ document.addEventListener("pointerdown", e => {
 window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
+/* ---------- app version / update check ---------- */
+const APP_BUILD = "a3024139eb";   /* stamped by scripts/stamp-build.py */
+async function serverBuild(){
+  const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const m = /const APP_BUILD = "([0-9a-f]{10})"/.exec(await r.text());
+  if (!m) throw new Error("no build id");
+  return m[1];
+}
+async function hardRefresh(){
+  try { flushAll(); } catch(e){}
+  await new Promise(r => setTimeout(r, 500));
+  await Promise.all(["./index.html", "./adapter.js", "./vendor/pocketbase.umd.js", "./manifest.webmanifest"].map(u => fetch(u, {cache: "reload"}).catch(()=>{})));
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch(e){}
+  location.reload();
+}
 canvas.addEventListener("contextmenu", e => {
   const t = e.target;
   /* press-and-hold on a card (touch) is for moving it; its menu is the three-dot button */
@@ -2462,6 +2479,7 @@ function openPrefs(){
     '<h4>Templates</h4><button type="button" class="btn ghost" id="p-mytpl" style="width:100%">Manage my templates…</button>' +
     '<h4>Your data</h4><div class="p-row"><button type="button" class="btn ghost" id="p-export">Export everything…</button>' +
     (window.CORKBOARD_STANDALONE ? '<button type="button" class="btn ghost" id="p-import">Import…</button>' : '') + '</div>' +
+    '<h4>App version</h4><div class="p-row"><span class="p-ver">Build <span id="p-ver"></span></span><button type="button" class="btn ghost" id="p-upd">Check for updates</button></div><div class="p-msg" id="p-updmsg" role="status"></div>' +
     (window.CORKBOARD_ACCOUNT ? '<h4>Account</h4><div class="p-acct"><span id="p-email"></span><button type="button" class="btn ghost" id="p-signout">Sign out</button></div>' : '') +
     '<p class="hint">Hold Alt (Option on a Mac) while dragging to place a card freely. Press G to turn grid snapping on or off. These settings are saved in this browser.</p>';
   document.body.append(d); prefsEl = d; $("#prefs-btn").setAttribute("aria-expanded", "true");
@@ -2484,6 +2502,17 @@ function openPrefs(){
   $("#p-export", d).addEventListener("click", ()=>{ closePrefs(); exportAll(); });
   $("#p-import", d)?.addEventListener("click", ()=>{ closePrefs(); pickImport(); });
   if (window.CORKBOARD_ACCOUNT){ $("#p-email", d).textContent = window.CORKBOARD_ACCOUNT.email(); $("#p-signout", d).addEventListener("click", ()=>{ flushAll(); window.CORKBOARD_ACCOUNT.signOut(); }); }
+  $("#p-ver", d).textContent = APP_BUILD === "0000000000" ? "(dev)" : APP_BUILD;
+  $("#p-upd", d).addEventListener("click", async ()=>{
+    const b = $("#p-upd", d), msg = $("#p-updmsg", d);
+    b.disabled = true; msg.textContent = "Checking…";
+    try {
+      const sb = await serverBuild();
+      if (sb === APP_BUILD){ msg.textContent = "You’re up to date."; b.disabled = false; return; }
+      msg.textContent = "New version found. Updating…";
+      await hardRefresh();
+    } catch(e){ msg.textContent = "Couldn’t reach the server. Check your connection and try again."; b.disabled = false; }
+  });
   $("#p-theme button[aria-pressed=true]", d)?.focus();
 }
 $("#prefs-btn").addEventListener("click", ()=>{ prefsEl ? closePrefs() : openPrefs(); });
