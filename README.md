@@ -107,7 +107,7 @@ A board card's ⋯ menu has **Duplicate board** (copies the board, everything in
 
 Any card's ⋯ menu has **Set due date / reminder…**. A due date shows as a small bell on the card (amber today, red when overdue) that expands to the full date on hover. The bell button in the top bar opens **Reminders**: everything due, grouped Overdue / Today / Upcoming, with Edit and Done.
 
-Each item inside a to-do list can have its own due date and reminder too: tap the small clock on the row (or use the same dialog). A small bell appears beside the item and shows the date on hover, and ticking the item off clears it from Reminders.
+Each item inside a to-do list can have its own due date and reminder too: tap the small clock on the row (or use the same dialog). The row's bell turns accent-colored (and stays visible) and shows the date on hover, and ticking the item off clears it from Reminders.
 
 **Push notifications** reach a device only after you turn them on there: bell → "Turn on notifications" (Chrome on Android, installed or not; it needs the https address). Each device subscribes separately. "Send a test" checks the whole chain.
 

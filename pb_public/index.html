@@ -139,9 +139,17 @@ body.ibx-open .zoom{right:346px}
   #print-root .pv-stage{position:relative!important;pointer-events:none}
   #print-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-.due-chip{position:absolute;left:8px;top:-10px;z-index:4;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;font:600 11px/1 inherit;font-family:inherit;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);touch-action:manipulation}
+.due-chip{display:inline-flex;align-items:center;position:absolute;left:8px;top:-10px;z-index:4;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;font:600 11px/1 inherit;font-family:inherit;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);touch-action:manipulation}
 .due-chip.today{color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
-.dc-i{font-size:11px;line-height:1}.dc-t{display:inline-block;max-width:0;opacity:0;overflow:hidden;vertical-align:bottom;white-space:nowrap;transition:max-width .22s ease,opacity .18s ease,margin .22s ease}
+.todo-act.has-due{opacity:1}
+.todo-act.has-due button:not(.set){opacity:0;transition:opacity .12s}
+.todo-row:hover .todo-act.has-due button,.todo-row:focus-within .todo-act.has-due button,.todo-row.lifting .todo-act.has-due button{opacity:1}
+@media (hover:none){.todo-act.has-due button:not(.set){opacity:.55}}
+.todo-act button.set{position:relative;color:var(--accent)}.todo-act button.set.over{color:#C0392B}.todo-act button.set.done{opacity:.5}
+.todo-act button.set .dc-t{position:absolute;right:0;top:100%;margin:3px 0 0;max-width:none;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 11px/1.2 inherit;font-family:inherit;box-shadow:var(--shadow);z-index:6;pointer-events:none;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease}
+.todo-act button.set:hover .dc-t,.todo-act button.set:focus-visible .dc-t{opacity:1;transform:none}
+.dc-i svg{width:12px;height:12px;display:block}.dc-i{display:grid;color:var(--accent)}.due-chip.over .dc-i{color:#fff}
+.dc-i{line-height:1}.dc-t{display:inline-block;max-width:0;opacity:0;overflow:hidden;vertical-align:bottom;white-space:nowrap;transition:max-width .22s ease,opacity .18s ease,margin .22s ease}
 .due-chip:hover .dc-t,.due-chip:focus-visible .dc-t,.todo-due:hover .dc-t,.todo-due:focus-visible .dc-t{max-width:170px;opacity:1;margin-left:5px}
 .due-chip:not(:hover){padding:3px 5px}.todo-due{margin-top:4px;position:relative}
 .todo-due .dc-t{position:absolute;right:0;top:100%;margin:3px 0 0;max-width:none;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow);z-index:6;pointer-events:none;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease}
@@ -1281,7 +1289,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "9c9604be8e";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "d5bd6f7036";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1544,9 +1552,10 @@ const BUILD = {
           if (ev.key === "Enter"){ ev.preventDefault(); todos.splice(i + 1, 0, {t: "", d: false, i: uid()}); commit(); draw(i + 1); }
           else if (ev.key === "Backspace" && !tx.textContent){ ev.preventDefault(); todos.splice(i, 1); commit(); draw(Math.max(0, i - 1)); }
         }});
-        const act = h("div", "todo-act");
+        const act = h("div", "todo-act" + (x.due ? " has-due" : ""));
         const bellB = h("button", "td-due-btn"); bellB.type = "button"; bellB.title = x.due ? "Change due date / reminder" : "Set due date / reminder"; bellB.setAttribute("aria-label", bellB.title);
-        bellB.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.5" r="5"/><path d="M8 5.8V8.6l1.9 1.2M5.2 2.2L3.4 3.6M10.8 2.2l1.8 1.4"/></svg>';
+        bellB.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2c-2.2 0-3.6 1.7-3.6 3.8v2.2L3 10.6h10l-1.4-2.4V6c0-2.1-1.4-3.8-3.6-3.8zM6.6 12.5a1.5 1.5 0 0 0 2.8 0"/></svg>';
+        if (x.due){ bellB.classList.add("set", x.d ? "done" : dueState(x.due)); bellB.title = "Due " + fmtDue(x.due) + ". Click to change."; bellB.setAttribute("aria-label", bellB.title); bellB.append(h("span", "dc-t", fmtDue(x.due))); }
         bellB.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
         bellB.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
         const grip = h("button", "td-grip"); grip.type = "button"; grip.title = "Drag to reorder"; grip.setAttribute("aria-label", "Drag to reorder");
@@ -1556,16 +1565,8 @@ const BUILD = {
         del.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
         del.addEventListener("click", ev => { ev.stopPropagation(); todos.splice(i, 1); commit(0); draw(); });
         grip.addEventListener("pointerdown", ev => sortStart(ev, r, i, grip));
-        act.append(bellB, grip, del);
+        act.append(grip, bellB, del);
         r.append(cb, tx);
-        if (x.due){
-          const dd = h("button", "todo-due " + (x.d ? "done" : dueState(x.due))); dd.type = "button";
-          dd.append(h("span", "dc-i", "🔔"), h("span", "dc-t", fmtDue(x.due)));
-          dd.title = "Due " + new Date(x.due).toLocaleString() + ". Click to change.";
-          dd.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
-          dd.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
-          r.append(dd);
-        }
         r.append(act); listEl.append(r);
       });
       if (focusIdx != null){ const t = listEl.querySelectorAll(".todo-text")[focusIdx]; if (t) caretEnd(t); else title.focus(); }
@@ -3680,6 +3681,7 @@ function cardText(it){
   const t = it.title || it.name || strip(it.html) || it.caption || "";
   return t ? t.slice(0, 90) : {todo: "To-do list", table: "Table", link: "Link", image: "Photo", file: "File", column: "Column", note: "Note", swatch: "Color"}[it.type] || "Card";
 }
+const BELL_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2c-2.2 0-3.6 1.7-3.6 3.8v2.2L3 10.6h10l-1.4-2.4V6c0-2.1-1.4-3.8-3.6-3.8zM6.6 12.5a1.5 1.5 0 0 0 2.8 0"/></svg>';
 function dueChip(el, it){
   let c = el.querySelector(":scope > .due-chip");
   if (!it.due){ if (c) c.remove(); return; }
@@ -3691,7 +3693,7 @@ function dueChip(el, it){
   }
   const st = dueState(it.due);
   c.className = "due-chip " + st;
-  if (!c.firstChild) c.append(h("span", "dc-i", "🔔"), h("span", "dc-t"));
+  if (!c.firstChild) { const ic = h("span", "dc-i"); ic.innerHTML = BELL_SVG; c.append(ic, h("span", "dc-t")); }
   c.lastChild.textContent = fmtDue(it.due);
   c.title = "Due " + new Date(it.due).toLocaleString() + ". Click to change.";
 }
