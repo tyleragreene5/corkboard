@@ -124,6 +124,19 @@ body.ibx-open .zoom{right:346px}
 .ibx-wait{padding:6px;background:var(--bg);border-radius:6px;font-size:12.5px}
 .hbtn.on{background:var(--bg)}
 @media (max-width:700px){#inbox-panel{display:none!important}}
+#print-root{display:none}
+@media print{
+  body.printing>*:not(#print-root){display:none!important}
+  body.printing{display:block!important;background:#fff!important;height:auto!important;overflow:visible!important}
+  html,body.printing{height:auto!important;overflow:visible!important}
+  body.printing #print-root{display:block!important;position:static!important}
+  .pr-page{break-after:page;page-break-after:always}.pr-page:last-child{break-after:auto;page-break-after:auto}
+  .pr-head{display:flex;justify-content:space-between;align-items:baseline;height:44px;box-sizing:border-box;border-bottom:1px solid #ccc;margin-bottom:0;padding-bottom:6px;color:#222}
+  .pr-head h1{font-size:20px;margin:0}.pr-head span{font-size:12px;color:#666}
+  .pr-band{position:relative;overflow:hidden}.pr-slide{position:absolute;left:0}
+  #print-root .pv-stage{position:relative!important;pointer-events:none}
+  #print-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .pv-host{position:relative;overflow:hidden;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:22px 22px;border-radius:8px}
 .pv-stage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;user-select:none}
 .pv-stage .card{cursor:default;touch-action:auto}
@@ -1250,7 +1263,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "7f0fa1272d";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "f107415f88";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2610,7 +2623,7 @@ function openPrefs(){
     '<label class="pr"><input type="checkbox" id="p-ovl"> Don’t let cards overlap</label>' +
     '<div class="lbl">Open boards with</div>' + seg("p-open", [["single", "Single click"], ["double", "Double click"]], prefs.openBoard) +
     '<h4>Templates</h4><button type="button" class="btn ghost" id="p-mytpl" style="width:100%">Manage my templates…</button>' +
-    '<h4>Your data</h4><div class="p-row"><button type="button" class="btn ghost" id="p-export">Export everything…</button>' +
+    '<h4>Your data</h4><div class="p-row"><button type="button" class="btn ghost" id="p-print">Print / PDF of this board…</button></div><div class="p-row"><button type="button" class="btn ghost" id="p-export">Export everything…</button>' +
     (window.CORKBOARD_STANDALONE ? '<button type="button" class="btn ghost" id="p-import">Import…</button>' : '') + '</div>' +
     '<h4>App version</h4><div class="p-row"><span class="p-ver">Build <span id="p-ver"></span></span><button type="button" class="btn ghost" id="p-upd">Check for updates</button></div><div class="p-msg" id="p-updmsg" role="status"></div>' +
     (window.CORKBOARD_ACCOUNT ? '<h4>Account</h4><div class="p-acct"><span id="p-email"></span><button type="button" class="btn ghost" id="p-signout">Sign out</button></div>' : '') +
@@ -2633,6 +2646,7 @@ function openPrefs(){
   ov.addEventListener("change", ()=>{ prefs.noOverlap = ov.checked; savePrefs(); sync(); });
   $("#p-mytpl", d).addEventListener("click", openMyTemplates);
   $("#p-export", d).addEventListener("click", ()=>{ closePrefs(); exportAll(); });
+  $("#p-print", d).addEventListener("click", ()=>{ closePrefs(); printBoard(S.cur); });
   $("#p-import", d)?.addEventListener("click", ()=>{ closePrefs(); pickImport(); });
   if (window.CORKBOARD_ACCOUNT){ $("#p-email", d).textContent = window.CORKBOARD_ACCOUNT.email(); $("#p-signout", d).addEventListener("click", ()=>{ flushAll(); window.CORKBOARD_ACCOUNT.signOut(); }); }
   $("#p-ver", d).textContent = APP_BUILD === "0000000000" ? "(dev)" : APP_BUILD;
@@ -2857,6 +2871,7 @@ function openMenu(id, btn){
   if (it.type === "board" && S.boards.has(it.target)){
     item("Open board", ()=>go(it.target)); item("Rename board", ()=>renameBoard(it.target));
     item("Fill from a template…", ()=>openGallery(it.target)); item("Save as template…", ()=>saveAsTemplate(it.target));
+    item("Duplicate board", ()=>duplicateBoard(id)); item("Print / save as PDF…", ()=>printBoard(it.target));
   }
   if (it.col) item("Move out of column", ()=>{ const c = S.items.get(it.col); save(id, {col: null, x: (c?.x || 0) + 330, y: c?.y || 0, z: Date.now()}, 0); render(); });
   if (it.type !== "board") item("Move to board…", ()=>openMoveTo(S.sel.size > 1 && S.sel.has(id) ? [...S.sel] : [id]));
@@ -3615,6 +3630,79 @@ function openTrash(){
   closeB.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
   closeB.focus();
 }
+/* ---------- duplicate board ---------- */
+function duplicateBoard(cardId){
+  const card = S.items.get(cardId); if (!card || card.type !== "board") return;
+  const root = S.boards.get(card.target); if (!root) return;
+  const bmap = new Map([[root.id, uid()]]); const queue = [root.id];
+  while (queue.length){ const cur = queue.shift(); for (const b of S.boards.values()) if (b.parent === cur && !bmap.has(b.id)){ bmap.set(b.id, uid()); queue.push(b.id); } }
+  const now = Date.now(); let nItems = 0;
+  for (const [oid, nid] of bmap){
+    const b = S.boards.get(oid), {id: _x, ...d} = JSON.parse(JSON.stringify(b));
+    const data = {...d, parent: oid === root.id ? root.parent : bmap.get(b.parent), created: now, ...(oid === root.id ? {name: (b.name || "Untitled board") + " copy"} : {})};
+    creating.add(nid); S.boards.set(nid, {...data, id: nid}); put(store.set("boards", nid, data));
+  }
+  const imap = new Map();
+  for (const it of S.items.values()) if (bmap.has(it.board)) imap.set(it.id, uid());
+  for (const it of S.items.values()){
+    if (!imap.has(it.id)) continue;
+    const {id: _y, ...d} = JSON.parse(JSON.stringify(it));
+    const data = {...d, board: bmap.get(it.board), col: it.col ? (imap.get(it.col) || null) : null, created: now, z: it.z || now};
+    if (it.type === "board" && bmap.has(it.target)) data.target = bmap.get(it.target);
+    const nid = imap.get(it.id); creating.add(nid); S.items.set(nid, {...data, id: nid}); put(store.set("items", nid, data)); nItems++;
+  }
+  const {id: _z, ...cd} = JSON.parse(JSON.stringify(card));
+  const nid = uid(), cdata = {...cd, target: bmap.get(root.id), x: (cd.x || 0) + 24, y: (cd.y || 0) + 24, order: (cd.order || 0) + 0.01, created: now, z: now};
+  creating.add(nid); S.items.set(nid, {...cdata, id: nid}); put(store.set("items", nid, cdata));
+  render(); select(nid);
+  toast("Duplicated “" + (root.name || "Untitled board") + "”" + (nItems ? " with " + nItems + (nItems === 1 ? " card" : " cards") : ""));
+}
+
+/* ---------- print / save as PDF ---------- */
+function printBoard(bid){
+  if (bid !== HOME && !S.boards.has(bid)) return;
+  const items = [...S.items.values()].filter(i => i.board === bid);
+  if (!items.length){ toast("There's nothing on this board to print yet."); return; }
+  const name = bid === HOME ? "Home" : (S.boards.get(bid).name || "Untitled board");
+  modal({title: "Print “" + name + "”", text: "Pick a layout, then choose a printer or “Save as PDF” in the print window.", ok: "Continue", choiceLabel: "Layout",
+    choices: [{v: "fit", label: "Whole board on one page", sub: "Shrinks to fit, good for an overview"}, {v: "width", label: "Full size across pages", sub: "Fills the page width and continues onto more pages if needed"}],
+    onOk: (_v, c) => runPrint(bid, name, c || "fit")});
+}
+async function runPrint(bid, name, mode){
+  const old = $("#print-root"); if (old) old.remove();
+  const root = h("div"); root.id = "print-root"; document.body.append(root);
+  const items = [...S.items.values()].filter(i => i.board === bid);
+  const host = trashPreview({items, boards: []});
+  root.style.cssText = "display:block;position:fixed;left:-99999px;top:0;width:3000px;visibility:hidden";   /* off-screen but laid out, so the cards can be measured */
+  root.append(host);
+  fitPreview(host, 1e6, 1e6, 1);                      /* natural size */
+  root.style.cssText = "";
+  const stage = host.firstChild, W = parseFloat(stage.style.width) || 1, H = parseFloat(stage.style.height) || 1;
+  const land = mode === "fit" ? W > H * 1.1 : W > H * 1.6;
+  const pw = land ? 930 : 700, ph = land ? 700 : 940, head = 44;
+  const k = mode === "fit" ? Math.min(pw / W, (ph - head) / H, 1.5) : Math.min(pw / W, 1.6);
+  const zH = H * k; host.remove();
+  const bands = []; let off = 0, first = true;
+  while (off < zH - 1 && bands.length < 40){ const bh = first ? ph - head : ph; bands.push([off, Math.min(bh, zH - off)]); off += bh; first = false; }
+  const day = new Date().toLocaleDateString(undefined, {year: "numeric", month: "long", day: "numeric"});
+  bands.forEach(([o, bh], i) => {
+    const pg = h("section", "pr-page");
+    if (i === 0){ const hd = h("header", "pr-head"); hd.append(h("h1", "", name), h("span", "", day)); pg.append(hd); }
+    const band = h("div", "pr-band"); band.style.width = Math.ceil(W * k) + "px"; band.style.height = Math.ceil(bh) + "px";
+    const slide = h("div", "pr-slide"); slide.style.top = -o + "px";
+    const st = stage.cloneNode(true); st.style.transform = "none"; st.style.zoom = String(k);
+    slide.append(st); band.append(slide); pg.append(band); root.append(pg);
+  });
+  let st = $("#print-page"); if (!st){ st = document.createElement("style"); st.id = "print-page"; document.head.append(st); }
+  st.textContent = "@page{size:" + (land ? "landscape" : "portrait") + ";margin:12mm}";
+  const theme = document.documentElement.dataset.theme; document.documentElement.dataset.theme = "light";
+  document.body.classList.add("printing");
+  await Promise.race([Promise.all([...root.querySelectorAll("img")].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))), new Promise(r => setTimeout(r, 4000))]);
+  const done = () => { window.removeEventListener("afterprint", done); document.body.classList.remove("printing"); if (theme == null) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme; root.remove(); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => window.print(), 50);
+  setTimeout(() => { if ($("#print-root") === root && !matchMedia("print").matches && document.body.classList.contains("printing")) done(); }, 60000);
+}
 /* ---------- templates ---------- */
 const FIELDS = {file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
 const specW = s => s.t === "column" ? 300 : (s.w || DEFW[s.t] || 260);
@@ -4267,6 +4355,7 @@ document.addEventListener("keydown", e => {
     if (e.key === "-" || e.key === "_"){ e.preventDefault(); zoomStep(-1); return; }
     if (e.key === "0"){ e.preventDefault(); setZoom(1); return; }
     const zk = e.key.toLowerCase();
+    if (zk === "p" && !e.shiftKey && !document.querySelector(".overlay") && S.cur !== INBOX){ e.preventDefault(); printBoard(S.cur); return; }
     if ((zk === "z" || zk === "y") && !editing && !document.querySelector(".overlay") && !drag && !rsz && !tdrag){
       e.preventDefault(); if (zk === "y" || e.shiftKey) histRedo(); else histUndo(); return;
     }

@@ -98,3 +98,7 @@ Deleting a card, note or board moves it to the trash (the trash button, bottom l
 ## Undo and redo
 
 Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: adding, deleting, moving or editing cards and boards. There are buttons in the top bar on a computer and in the bottom bar on a phone, greyed out when there's nothing to undo or redo. History lives in the open page (up to 100 steps) and starts fresh on reload. Changes that arrive from other devices aren't part of your history. While you're typing inside a card, Ctrl+Z undoes the text as usual.
+
+## Duplicate board, print and PDF
+
+A board card's ⋯ menu has **Duplicate board** (copies the board, everything inside it and any nested boards; uploaded files are shared, not copied twice) and **Print / save as PDF…**. Ctrl/Cmd+P, or Settings → "Print / PDF of this board…", does the same for the board you're on. Choose "Whole board on one page" or "Full size across pages", then pick a printer or "Save as PDF" in the browser's print window. Nothing extra is installed for this; it uses the browser's own print.
