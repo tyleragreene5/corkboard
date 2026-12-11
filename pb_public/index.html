@@ -398,7 +398,7 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .col-list.empty::after{content:"Drop cards here";font-size:calc(12.5px * var(--ts));color:var(--muted)}
 .col-list.over{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .card.in-col{position:relative;left:auto!important;top:auto!important;width:auto!important;z-index:auto!important}
-.in-col .resize{display:none}
+.in-col .resize{display:none}.in-col.t-doc .resize{display:block;cursor:ns-resize}
 .drop-line{height:3px;border-radius:2px;background:var(--accent);margin:-2px 0}
 .tbl{border-collapse:collapse;width:100%;font-size:calc(14px * var(--ts));font-variant-numeric:tabular-nums}
 .tbl td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;min-width:40px}
@@ -1357,7 +1357,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "83b858ff0c";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "9e3a4702cd";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2395,9 +2395,11 @@ canvas.addEventListener("pointermove", e => {
     setSel(hit); return;
   }
   if (rsz){
+    const inCol = rsz.el.classList.contains("in-col");
+    if (!inCol){
     let w = Math.max(MINW, Math.round(rsz.w0 + (e.clientX - rsz.sx) / ZOOM));
     if (prefs.snap && !e.altKey){ const L = rsz.el.offsetLeft, g = prefs.grid; w = Math.max(MINW, Math.round((L + w) / g) * g - L); }
-    rsz.el.style.width = w + "px"; rsz.w = w;
+    rsz.el.style.width = w + "px"; rsz.w = w; }
     if (rsz.pp){ const hh = Math.max(120, Math.round(rsz.h0 + (e.clientY - rsz.sy) / ZOOM)); rsz.pp.style.aspectRatio = "auto"; rsz.pp.style.height = hh + "px"; rsz.h = hh; }
     return;
   }
@@ -2425,7 +2427,7 @@ function endPointer(e){
   }
   if (pan){ pan = null; canvas.classList.remove("panning"); return; }
   if (marq){ if (marq.el) marq.el.remove(); marq = null; return; }
-  if (rsz){ if (rsz.w) save(rsz.id, rsz.h ? {w: rsz.w, h: rsz.h} : {w: rsz.w}, 0); const re = rsz.el; rsz = null; sizeCanvas(); settleOverlaps([re]); return; }
+  if (rsz){ if (rsz.w || rsz.h) save(rsz.id, {...(rsz.w ? {w: rsz.w} : {}), ...(rsz.h ? {h: rsz.h} : {})}, 0); const re = rsz.el; rsz = null; sizeCanvas(); settleOverlaps([re]); return; }
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.started){
