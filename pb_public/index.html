@@ -1242,7 +1242,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "a225e686fa";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "8c0a73ba63";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2886,8 +2886,23 @@ function removeItem(id){
     modal({title: "Delete “" + (b.name || "Untitled board") + "”?", text: inner ? "This also deletes the " + inner + (inner === 1 ? " card" : " cards") + " inside it, including any boards nested inside. It all goes to the trash, where you can restore it for " + TRASH_DAYS + " days." : "It goes to the trash, where you can restore it for " + TRASH_DAYS + " days.", ok: "Delete board", danger: true, onOk: ()=>deleteBoardDeep(it)});
     return;
   }
-  if (it.type === "column") releaseKids(it);
+  if (it.type === "column"){
+    const n = [...S.items.values()].filter(k => k.col === id).length, tg = deleteCards([id]);
+    toast(n ? "Column and its " + (n === 1 ? "card" : n + " cards") + " moved to trash" : "Column moved to trash", {label: "Undo", fn: ()=>undoDelete([tg])});
+    return;
+  }
   deleteItems([id], true);
+}
+/* Deletes cards for good measure of everything that belongs to them: a column takes its cards along, a board its contents. */
+function deleteCards(ids){
+  const tg = uid(), now = Date.now(), all = new Set(ids), plain = [];
+  for (const id of ids){ const it = S.items.get(id); if (it && it.type === "column") for (const k of S.items.values()) if (k.col === id) all.add(k.id); }
+  for (const id of all){
+    const it = S.items.get(id); if (!it) continue;
+    if (it.type === "board" && S.boards.has(it.target)) deleteBoardDeep(it, true, tg, now); else plain.push(id);
+  }
+  deleteItems(plain, false, {tg, now});
+  return tg;
 }
 function releaseKids(col, skip){
   const kids = [...S.items.values()].filter(k => k.col === col.id && !(skip && skip.has(k.id)));
@@ -2897,17 +2912,9 @@ function deleteSelected(){
   const ids = [...S.sel].filter(id => S.items.has(id));
   if (!ids.length) return;
   if (ids.length === 1){ removeItem(ids[0]); return; }
-  const set = new Set(ids);
   const boards = ids.map(id => S.items.get(id)).filter(it => it.type === "board" && S.boards.has(it.target));
   const run = () => {
-    const plainIds = [], tgs = [];
-    for (const id of ids){
-      const it = S.items.get(id); if (!it) continue;
-      if (it.type === "board" && S.boards.has(it.target)){ tgs.push(deleteBoardDeep(it, true)); continue; }
-      if (it.type === "column") releaseKids(it, set);
-      plainIds.push(id);
-    }
-    if (plainIds.length) tgs.push(deleteItems(plainIds, false));
+    const tgs = [deleteCards(ids)];
     toast(ids.length + " cards moved to trash", {label: "Undo", fn: ()=>undoDelete(tgs)});
   };
   if (boards.length) modal({title: "Delete " + ids.length + " cards?", text: "This includes " + (boards.length === 1 ? "a board" : boards.length + " boards") + " and everything inside " + (boards.length === 1 ? "it" : "them") + ". It all goes to the trash, where you can restore it for " + TRASH_DAYS + " days.", ok: "Delete", danger: true, onOk: run});
@@ -2931,11 +2938,11 @@ function deleteItems(ids, undoable, opts = {}){
   }
   return tg;
 }
-function deleteBoardDeep(card, quiet){
+function deleteBoardDeep(card, quiet, tg0, now0){
   const bset = new Set([card.target]); let grew = true;
   while (grew){ grew = false; for (const b of S.boards.values()) if (!bset.has(b.id) && bset.has(b.parent)){ bset.add(b.id); grew = true; } }
   const itemIds = [...S.items.values()].filter(i => bset.has(i.board)).map(i => i.id);
-  const tg = uid(), now = Date.now();
+  const tg = tg0 || uid(), now = now0 || Date.now();
   deleteItems([card.id, ...itemIds], false, {tg, now});
   for (const bid of bset){
     const b = S.boards.get(bid); if (!b) continue;
