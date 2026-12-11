@@ -416,8 +416,11 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .mini{border:1px solid var(--line);background:none;border-radius:5px;padding:2px 8px;font-size:calc(12.5px * var(--ts));color:var(--muted);cursor:pointer}
 .mini:hover{color:var(--ink);border-color:var(--muted)}
 .mini:disabled{opacity:.4;cursor:default}
-.link-host{font-size:calc(12px * var(--ts));color:var(--muted);text-transform:lowercase;margin-bottom:2px}
+.link-host{font-size:calc(12px * var(--ts));color:var(--muted);margin-bottom:2px}
 .link-title{font-size:calc(16px * var(--ts))}
+.link-thumb{display:block;width:calc(100% + 0px);aspect-ratio:16/9;object-fit:cover;border-radius:5px;margin:0 0 8px;background:var(--line)}
+.link-by{font-size:calc(12.5px * var(--ts));color:var(--muted);margin-top:1px}
+.link-desc{font-size:calc(13px * var(--ts));line-height:1.4;color:var(--muted);margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .link-open{display:inline-block;margin-top:6px;font-size:calc(13.5px * var(--ts));color:var(--accent);font-weight:600;text-decoration:none}
 .link-open:hover{text-decoration:underline}
 .link-form{display:flex;gap:6px}
@@ -882,6 +885,7 @@ function onItems(rows){
     else if (S.items.has(id)) m.set(id, S.items.get(id));
   }
   histRemote('i', S.items, m); S.items = m; S.ready.i = true; render();
+  if (!linkFillT) linkFillT = setTimeout(backfillLinks, 6000);
 }
 function start(){
   showStatus();
@@ -1357,7 +1361,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "9e3a4702cd";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "9e1ee9fd34";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1506,7 +1510,7 @@ function upsert(it, counts){
   let color = it.color || "";
   let extra = "";
   if (it.type === "board"){ const b = S.boards.get(it.target); color = b?.color || ""; extra = (b?.name || "") + "|" + (counts.get(it.target) || 0); }
-  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id), it.due, it.remind, it.type === "doc" ? it.h : 0]);
+  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id), it.due, it.remind, it.type === "doc" ? it.h : 0, it.desc, it.site, it.author, it.thumb]);
   el.dataset.color = color;
   if (el._sig !== sig && !el.contains(document.activeElement)){ build(el, it); el._sig = sig; }
   dueChip(el, it);
@@ -1809,7 +1813,7 @@ const BUILD = {
     const b = shell(el, it);
     if (!it.url){
       const f = h("form", "link-form");
-      const inp = document.createElement("input"); inp.type = "url"; inp.placeholder = "Paste a link"; inp.id = "link-" + it.id; inp.setAttribute("aria-label", "Link address");
+      const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "url"; inp.autocapitalize = "off"; inp.spellcheck = false; inp.placeholder = "Paste a link"; inp.id = "link-" + it.id; inp.setAttribute("aria-label", "Link address");
       const ok = h("button", "btn", "Add"); ok.type = "submit";
       f.append(inp, ok);
       f.addEventListener("submit", ev => {
@@ -1817,14 +1821,22 @@ const BUILD = {
         let v = inp.value.trim(); if (!v) return;
         if (!/^https?:\/\//i.test(v)) v = "https://" + v;
         let u; try { u = new URL(v); } catch(e){ toast("That doesn't look like a web address. Check it and try again."); return; }
+        if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();   /* a focused card isn't redrawn */
         el._sig = null; save(it.id, {url: u.href, title: it.title || u.hostname.replace(/^www\./, "")}, 0); render();
+        fetchLinkMeta(it.id);
       });
       b.append(f);
       return;
     }
     let host = ""; try { host = new URL(it.url).hostname.replace(/^www\./, ""); } catch(e){}
     const title = plain("link-title", it.title, "Link title", v => save(it.id, {title: v}), {single: true});
-    b.append(h("div", "link-host", host), title);
+    if (it.thumb && /^https?:\/\//i.test(it.thumb)){
+      const im = document.createElement("img"); im.className = "link-thumb"; im.loading = "lazy"; im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = it.thumb.replace(/^http:/i, "https:");
+      im.addEventListener("error", () => im.remove()); b.append(im);
+    }
+    b.append(h("div", "link-host", it.site && it.site.toLowerCase() !== host.toLowerCase() ? it.site + " · " + host : host), title);
+    if (it.author) b.append(h("div", "link-by", "by " + it.author));
+    if (it.desc) b.append(h("div", "link-desc", it.desc));
     if (/^https?:\/\//i.test(it.url)){
       const a = h("a", "link-open", "Open link ↗"); a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
       b.append(a);
@@ -2975,6 +2987,7 @@ function openMenu(id, btn){
   }
   const item = (label, fn, cls) => { const b = h("button", "mi" + (cls ? " " + cls : ""), label); b.setAttribute("role", "menuitem"); b.addEventListener("click", ()=>{ closeMenu(); fn(); }); m.append(b); };
   if (it.type === "doc") item("Open doc", ()=>openDoc(id));
+  if (it.type === "link" && it.url) item("Refresh link info", ()=>fetchLinkMeta(id, true));
   if (CM.ready) item(cmOpenRootFor(id) ? "Open comments" : "Add comment", ()=>cmStartOnCard(id));
   if (it.type === "board" && S.boards.has(it.target)){
     item("Open board", ()=>go(it.target)); item("Rename board", ()=>renameBoard(it.target));
@@ -4006,7 +4019,7 @@ async function runPrint(bid, name, mode){
   setTimeout(() => { if ($("#print-root") === root && !matchMedia("print").matches && document.body.classList.contains("printing")) done(); }, 60000);
 }
 /* ---------- templates ---------- */
-const FIELDS = {doc: ["title", "html", "h"], file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
+const FIELDS = {doc: ["title", "html", "h"], file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title", "desc", "site", "author", "thumb", "meta"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
 const specW = s => s.t === "column" ? 300 : (s.w || DEFW[s.t] || 260);
 /* Rough height of a card spec, used to lay templates out and draw their previews. */
 function estH(s, w, inCol){
@@ -4650,6 +4663,25 @@ function histUI(){
     document.querySelectorAll(sel).forEach(b => { b.disabled = !e; b.title = e ? nm + " " + e.label.toLowerCase() + " (Ctrl+" + key + ")" : "Nothing to " + nm.toLowerCase(); });
 }
 
+/* ---------- link previews: ask the server what a pasted link leads to ---------- */
+async function fetchLinkMeta(id, force){
+  const it = S.items.get(id); if (!it || !it.url || !window.CORKBOARD_PB) return;
+  let j;
+  try { j = await (await fetch("/api/corkboard/link-meta?url=" + encodeURIComponent(it.url), {headers: {Authorization: window.CORKBOARD_PB.authStore.token}})).json(); }
+  catch(e){ if (force) toast("Couldn't reach the server to read that page."); return; }
+  const cur = S.items.get(id); if (!cur || cur.url !== it.url) return;
+  if (j.error){ if (force) toast("Couldn't read that page: " + j.error); save(id, {meta: 1}, 0); return; }
+  let host = ""; try { host = new URL(cur.url).hostname.replace(/^www\./, ""); } catch(e){}
+  const patch = {meta: 1, desc: j.desc || "", site: j.site || "", author: j.author || "", thumb: j.image || ""};
+  if (j.title && (!cur.title || cur.title === host)) patch.title = j.title;
+  save(id, patch, 0); render();
+  if (force) toast("Link info updated.");
+}
+let linkFillT = 0;
+function backfillLinks(){
+  const todo = [...S.items.values()].filter(i => i.type === "link" && i.url && !i.meta && !i.deleted).slice(0, 25);
+  todo.forEach((i, n) => setTimeout(() => fetchLinkMeta(i.id), n * 1200));
+}
 /* ---------- doc cards: a long-form editor that opens from a card ---------- */
 const DOC_SC = ["sc-scene", "sc-action", "sc-char", "sc-dial", "sc-paren", "sc-trans"];
 const DOC_SC_NEXT = {"sc-scene": "sc-action", "sc-action": "sc-action", "sc-char": "sc-dial", "sc-paren": "sc-dial", "sc-dial": "sc-char", "sc-trans": "sc-scene"};

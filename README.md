@@ -103,6 +103,10 @@ Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: addin
 
 A board card's ⋯ menu has **Duplicate board** (copies the board, everything inside it and any nested boards; uploaded files are shared, not copied twice) and **Print / save as PDF…**. Ctrl/Cmd+P, or Settings → "Print / PDF of this board…", does the same for the board you're on. Choose "Whole board on one page" or "Full size across pages", then pick a printer or "Save as PDF" in the browser's print window. Nothing extra is installed for this; it uses the browser's own print.
 
+## Link previews
+
+When you add a link card, the server reads the page and fills in its title, site name, author and description, plus a thumbnail when the page offers one. YouTube, Vimeo, Spotify and SoundCloud links use the site's own preview service, so you get the video title and uploader. This happens in `pb_hooks/linkmeta.pb.js` (no extra install). It refuses addresses on your own network. Links you'd already added are filled in once, in the background, the first time the app opens after this update. A link card's ⋯ menu has **Refresh link info**; it only replaces the title if you haven't renamed it.
+
 ## Doc cards (long-form writing)
 
 **Doc** (or press `D`) adds a card that looks like a small sheet of paper: the title and the start of the text, with the word count underneath. Drag the corner to make it wider or taller. Double-click it (or tap it on a phone, or press Enter when it's selected) to open the editor in a popup. The expand button makes it full screen; Esc closes it. Everything saves as you type.
