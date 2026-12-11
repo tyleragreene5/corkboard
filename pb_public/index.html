@@ -141,6 +141,12 @@ body.ibx-open .zoom{right:346px}
 }
 .due-chip{position:absolute;left:8px;top:-10px;z-index:4;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;font:600 11px/1 inherit;font-family:inherit;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);touch-action:manipulation}
 .due-chip.today{color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.dc-i{font-size:11px;line-height:1}.dc-t{display:inline-block;max-width:0;opacity:0;overflow:hidden;vertical-align:bottom;white-space:nowrap;transition:max-width .22s ease,opacity .18s ease,margin .22s ease}
+.due-chip:hover .dc-t,.due-chip:focus-visible .dc-t,.todo-due:hover .dc-t,.todo-due:focus-visible .dc-t{max-width:170px;opacity:1;margin-left:5px}
+.due-chip:not(:hover){padding:3px 5px}.todo-due{margin-top:4px;position:relative}
+.todo-due .dc-t{position:absolute;right:0;top:100%;margin:3px 0 0;max-width:none;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow);z-index:6;pointer-events:none;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease}
+.todo-due:hover .dc-t,.todo-due:focus-visible .dc-t{margin-left:0;transform:none}
+.todo-due.over .dc-t{color:#C0392B}
 .due-chip.over{color:#fff;background:#C0392B;border-color:#C0392B}
 .due-custom{display:flex;align-items:center;gap:8px;margin-top:8px}.due-custom[hidden]{display:none}.due-custom input{width:84px}.due-custom span{color:var(--muted);font-size:14px}
 .due-hint{font-size:13px;color:var(--muted);min-height:20px;margin:6px 0 0}.due-hint .btn{margin-left:6px}
@@ -1275,7 +1281,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "e01a872025";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "9c9604be8e";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1553,7 +1559,8 @@ const BUILD = {
         act.append(bellB, grip, del);
         r.append(cb, tx);
         if (x.due){
-          const dd = h("button", "todo-due " + (x.d ? "done" : dueState(x.due)), fmtDue(x.due) + (typeof x.remind === "number" ? " 🔔" : "")); dd.type = "button";
+          const dd = h("button", "todo-due " + (x.d ? "done" : dueState(x.due))); dd.type = "button";
+          dd.append(h("span", "dc-i", "🔔"), h("span", "dc-t", fmtDue(x.due)));
           dd.title = "Due " + new Date(x.due).toLocaleString() + ". Click to change.";
           dd.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
           dd.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
@@ -3683,7 +3690,9 @@ function dueChip(el, it){
     el.append(c);
   }
   const st = dueState(it.due);
-  c.className = "due-chip " + st; c.textContent = "⏰ " + fmtDue(it.due);
+  c.className = "due-chip " + st;
+  if (!c.firstChild) c.append(h("span", "dc-i", "🔔"), h("span", "dc-t"));
+  c.lastChild.textContent = fmtDue(it.due);
   c.title = "Due " + new Date(it.due).toLocaleString() + ". Click to change.";
 }
 setInterval(() => { for (const [id, el] of els){ const it = S.items.get(id); if (it && it.due) dueChip(el, it); } updateRemBadge(); }, 60000);
