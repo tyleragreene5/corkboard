@@ -105,7 +105,7 @@ A board card's ⋯ menu has **Duplicate board** (copies the board, everything in
 
 ## Tables: rows and columns
 
-Hover a table card and thin grey handles appear along the top (one per column) and left edge (one per row). Click a handle to select that whole row or column and get a menu: insert before or after, move, or delete. Drag a handle to move it; a line shows where it will land.
+Hover a table card and small grip icons (the same dots as in lists) appear centered above each column and beside each row. Click a handle to select that whole row or column and get a menu: insert before or after, move, or delete. Drag a handle to move it; a line shows where it will land.
 
 ## Link previews
 
