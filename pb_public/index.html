@@ -149,6 +149,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .menu-btn{position:absolute;top:-11px;right:10px;z-index:2;width:28px;height:20px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow);color:var(--muted);cursor:pointer;opacity:0;font-size:calc(16px * var(--ts));line-height:1;padding:0}
 .card:hover>.menu-btn,.card.sel>.menu-btn,.menu-btn:focus-visible,.col-head:hover .menu-btn{opacity:1}
 .menu-btn:hover{background:var(--bg);color:var(--ink)}
+@media (pointer:coarse){.menu-btn{width:38px;height:28px;top:-15px;right:8px}.col-head .menu-btn{top:4px;right:2px;width:34px;height:30px}}
 .body{padding:var(--pad)}
 .note-ed>:first-child{margin-top:0}.note-ed>:last-child{margin-bottom:0}
 .resize{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:ew-resize;background:linear-gradient(135deg,transparent 55%,var(--line) 55% 62%,transparent 62% 72%,var(--line) 72% 79%,transparent 79%)}
@@ -1129,8 +1130,11 @@ document.addEventListener("pointerdown", e => {
 });
 window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
+let lastTouchAt = 0;
 canvas.addEventListener("contextmenu", e => {
   const t = e.target;
+  /* press-and-hold on a card (touch) is for moving it; its menu is the three-dot button */
+  if (t.closest(".card") && (tp || drag || performance.now() - lastTouchAt < 2000)){ e.preventDefault(); return; }
   if (e.shiftKey || t.closest("input, textarea, .cm-pin, .cm-badge")) return;
   const ed = t.closest('[contenteditable="true"]'), sel = getSelection();
   if (ed && ed === document.activeElement && sel && !sel.isCollapsed && ed.contains(sel.anchorNode)) return;
@@ -2055,6 +2059,7 @@ function edgeScroll(e){
 vp.addEventListener("mousedown", e => { if (e.button === 1) e.preventDefault(); });
 vp.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
 canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch" && pinchTouchDown(e)) return;
   if (cmCanvasDown(e)) return;
   if (e.button === 1 || (e.button === 0 && spaceDown)){
     e.preventDefault(); closeMenu(); closePrefs();
@@ -2102,6 +2107,11 @@ canvas.addEventListener("pointerdown", e => {
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", e => {
+  if (e.pointerType === "touch"){
+    const f = touches.get(e.pointerId); if (f){ f.x = e.clientX; f.y = e.clientY; }
+    if (pinch){ pinchMove(); return; }
+    if (pinchLock || !e.isPrimary) return;
+  }
   if (tp && tp.pid === e.pointerId){ touchMove(e); return; }
   if (pan){ vp.scrollLeft = pan.sl - (e.clientX - pan.sx); vp.scrollTop = pan.st - (e.clientY - pan.sy); return; }
   if (marq){
@@ -2226,9 +2236,40 @@ function flingStart(t){
   };
   fling = requestAnimationFrame(step);
 }
-canvas.addEventListener("contextmenu", e => { if (tp || drag) e.preventDefault(); });
-canvas.addEventListener("pointerup", endPointer);
-canvas.addEventListener("pointercancel", endPointer);
+/* Two fingers: pinch to zoom around the midpoint, and drag the midpoint to pan. */
+const touches = new Map();
+let pinch = null, pinchLock = false;
+function pinchTouchDown(e){
+  lastTouchAt = performance.now();
+  touches.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (touches.size === 1){ pinchLock = false; return false; }
+  if (drag && drag.started) return true;                  /* a card is being carried: ignore extra fingers */
+  if (touches.size === 2 && !pinchLock){
+    if (tp){ clearTimeout(tp.timer); tp = null; canvas.classList.remove("panning"); }
+    cancelAnimationFrame(fling); closeMenu();
+    const [a, b] = [...touches.values()];
+    pinch = {d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: ZOOM, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2};
+    pinchLock = true; document.body.classList.add("moving");
+  }
+  return true;
+}
+function pinchMove(){
+  const [a, b] = [...touches.values()]; if (!a || !b) return;
+  const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  setZoom(pinch.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, cx, cy);
+  vp.scrollLeft -= cx - pinch.cx; vp.scrollTop -= cy - pinch.cy;
+  pinch.cx = cx; pinch.cy = cy;
+}
+function pointerEnd(e){
+  if (e.pointerType === "touch"){
+    touches.delete(e.pointerId);
+    if (pinch){ if (touches.size < 2){ pinch = null; document.body.classList.remove("moving"); } return; }
+    if (pinchLock || !e.isPrimary) return;
+  }
+  endPointer(e);
+}
+canvas.addEventListener("pointerup", pointerEnd);
+canvas.addEventListener("pointercancel", pointerEnd);
 
 function beginDrag(e){
   const el = drag.el; const r = el.getBoundingClientRect(); const cr = canvas.getBoundingClientRect();
