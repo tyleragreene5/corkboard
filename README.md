@@ -86,3 +86,7 @@ one that has already run on the server.
 ## Developing
 
 Before committing any change under `pb_public/`, run `python3 scripts/stamp-build.py`. It writes a build id into `index.html`, which Settings → "Check for updates" compares with the copy the server is serving.
+
+## Quick notes and the Inbox
+
+The pencil button (first in the toolbar) opens a quick-note sheet: text plus photos or videos. A capture is saved on the device first (IndexedDB) and filed into the built-in **Inbox** board once the app can reach the server, so it works with no signal. A small service worker (`sw.js`) keeps the app shell available offline. On the computer, open a card's ⋯ menu and choose **Move to board…** to file it. The installed app also has a long-press shortcut ("Quick note") and appears in the phone's Share menu for text and links; Android refreshes these a little while after the manifest changes.

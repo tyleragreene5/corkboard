@@ -88,6 +88,7 @@ button{font:inherit;color:inherit}
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M3 10h5"/></svg>Corkboard</div>
   <nav class="crumbs" id="crumbs" aria-label="Board path"></nav>
   <div class="status" id="status" role="status">Connecting…</div>
+  <button class="hbtn" id="inbox-btn" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13l2.5-7h13L21 13v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Inbox</span><i class="ibadge" id="inbox-badge" hidden></i></button>
   <button class="hbtn" id="cm-btn" hidden aria-expanded="false" title="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Comments</span><i class="cm-count" hidden></i></button>
   <button class="hbtn" id="save-tpl" hidden title="Save this board's layout as a template"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><path d="M17.5 12v9M13 16.5h9"/></svg><span>Save as template</span></button>
   <button class="hbtn" id="prefs-btn" aria-haspopup="dialog" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
@@ -99,6 +100,29 @@ button{font:inherit;color:inherit}
 .tool svg{width:24px;height:24px;color:var(--ink)}
 .tool:hover{background:var(--bg);color:var(--ink)}
 .tools hr{width:36px;border:0;border-top:1px solid var(--line);margin:6px 0}
+.ibadge{font-style:normal;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;box-sizing:border-box}
+.qn-ov{position:fixed;inset:0;z-index:10003;background:rgba(10,14,18,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.qn{width:min(520px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--card);border-radius:14px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.qn-head{display:flex;align-items:center;justify-content:space-between}
+.qn-head b{font:600 19px/1.2 var(--display)}
+.qn-x{border:0;background:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:6px}
+.qn textarea{width:100%;box-sizing:border-box;min-height:132px;max-height:40vh;resize:vertical;font:inherit;font-size:16px;line-height:1.4;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.qn textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.qn-att{display:flex;gap:8px;overflow-x:auto;padding-top:2px}.qn-att:empty{display:none}
+.qn-th{position:relative;flex:0 0 76px;height:76px;border-radius:8px;overflow:hidden;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center}
+.qn-th img,.qn-th video{width:100%;height:100%;object-fit:cover;display:block}
+.qn-th .tag{position:absolute;left:3px;bottom:3px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;font-size:10px;padding:1px 4px}
+.qn-th button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:11px;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}
+.qn-row{display:flex;gap:8px;align-items:center}.qn-row .grow{flex:1}
+.qn-row .btn{white-space:nowrap;font-size:15px}.qn-row .btn.ghost{display:flex;align-items:center;gap:6px;padding:8px 10px}
+.qn-row svg{width:18px;height:18px}
+.qn-save{padding:9px 16px}.qn-save:disabled{opacity:.5}
+@media (hover:hover) and (pointer:fine){.qn-cam{display:none!important}}
+@media (max-width:600px){.qn-ov{align-items:flex-start;padding:8px}.qn textarea{min-height:110px}.status{font-size:0;gap:0}.status::before{width:9px;height:9px}}
+.mv-list{max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;margin:0 -6px 12px}
+.mv-list button{text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 8px;border-radius:6px;cursor:pointer}
+.mv-list button:hover,.mv-list button:focus-visible{background:var(--bg)}
+.mv-list small{color:var(--muted);display:block;font-size:12px}
 .tool-ghost{position:fixed;z-index:10005;pointer-events:none;background:var(--card);border:1.5px dashed var(--accent);border-radius:6px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-weight:600;font-size:13.5px;box-sizing:border-box}
 .tool-ghost svg{width:22px;height:22px;color:var(--ink)}
 .tool-ghost.off{opacity:.45}
@@ -106,6 +130,8 @@ button{font:inherit;color:inherit}
 @media (max-width:600px){body{grid-template-columns:1fr;grid-template-rows:40px 1fr 46px;grid-template-areas:"top" "view" "tools"}.top{gap:8px;padding:0 8px}.hbtn{padding:3px 7px}.hbtn svg{width:16px;height:16px}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:0 4px;gap:0;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tools hr{display:none}.tool{flex:0 0 54px;width:54px;gap:0;padding:3px 0 2px;font-size:10px}.tool svg{width:20px;height:20px}.brand span,.brand{font-size:0;gap:0}.brand svg{width:20px;height:20px}}
 </style>
 <aside class="tools" aria-label="Add to board">
+  <button class="tool" id="qn-tool" title="Quick note: jot something down and sort it later (goes to your Inbox)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>Quick note</button>
+  <hr>
   <button class="tool" data-add="note" title="Add a note (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Note</button>
   <button class="tool" data-add="todo" title="Add a to-do list (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="5" height="5" rx="1"/><path d="M5.5 6.5l1 1 1.5-2"/><path d="M12 6.5h8M12 15.5h8"/><rect x="4" y="13" width="5" height="5" rx="1"/></svg>To-do</button>
   <button class="tool" data-add="board" title="Add a board (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Board</button>
@@ -317,7 +343,7 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 </style>
 <main id="viewport" aria-label="Board canvas">
   <div id="stage"><div id="canvas"></div></div>
-  <div id="empty" hidden><div><h2>This board is empty</h2><p>Click a card type on the left, or drag it onto the board. Drag on empty space to select several cards; middle-click and drag (or hold Space and drag) to move around.</p><button class="btn tpl-cta" id="empty-tpl">Start from a template</button></div></div>
+  <div id="empty" hidden><div id="empty-inbox" hidden><h2>Your inbox is empty</h2><p>Notes, photos and videos you capture with Quick note land here. Open a card’s ⋯ menu and choose “Move to board…” to file it.</p></div><div id="empty-board"><h2>This board is empty</h2><p>Click a card type on the left, or drag it onto the board. Drag on empty space to select several cards; middle-click and drag (or hold Space and drag) to move around.</p><button class="btn tpl-cta" id="empty-tpl">Start from a template</button></div></div>
   <div id="loading">Loading your boards…</div>
 </main>
 <div class="zoom" role="group" aria-label="Zoom">
@@ -490,6 +516,7 @@ body.cm-open .zoom{right:356px}
 <script>
 "use strict";
 const HOME = "home";
+const INBOX = "inbox";   /* a built-in board for quick captures; never listed in S.boards */
 const DEFW = {note:260, todo:260, board:220, column:300, table:360, link:260, image:280, swatch:160, file:300};
 const DEF_HEX = "#D07A1E";
 const MINW = 160;
@@ -673,6 +700,7 @@ function start(){
     $("#loading").textContent = "Couldn't load your boards. Check your connection, then reload the page.";
     console.error(e);
   };
+  qnReady();
   try {
     store.watch("boards", rows => { clearTimeout(slow); onBoards(rows); }, err);
     store.watch("items", rows => { onItems(rows); }, err);
@@ -1133,7 +1161,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "230fad2b33";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "6cf351450b";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1190,7 +1218,7 @@ window.addEventListener("hashchange", ()=>{
   for (const el of els.values()){ growObs.unobserve(el); el.remove(); }
   els.clear(); vp.scrollTo(0, 0); render();
 });
-function boardName(id){ return id === HOME ? "Home" : (S.boards.get(id)?.name || "Untitled board"); }
+function boardName(id){ return id === HOME ? "Home" : id === INBOX ? "Inbox" : (S.boards.get(id)?.name || "Untitled board"); }
 function renderCrumbs(){
   const chain = []; let id = S.cur, guard = 0;
   while (id && id !== HOME && guard++ < 50){ chain.unshift(id); id = S.boards.get(id)?.parent || HOME; }
@@ -1213,14 +1241,14 @@ $("#save-tpl").addEventListener("click", ()=>saveAsTemplate(S.cur));
 $("#cm-btn").addEventListener("click", ()=>cmTogglePanel());
 $("#cm-tool").addEventListener("click", ()=>cmSetMode(!CM.mode));
 function render(){
-  { const sb = $("#save-tpl"); if (sb){ const has = [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; } }
-  try { renderInner(); }
+  { const sb = $("#save-tpl"); if (sb){ const has = S.cur !== INBOX && [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; } }
+  try { renderInner(); updateInboxBadge(); }
   catch(e){ console.error(e); $("#loading").hidden = true; toast("Something went wrong drawing this board (" + e.message + "). Reload to try again."); }
 }
 function renderInner(){
   if (!(S.ready.b && S.ready.i)) return;
   $("#loading").hidden = true;
-  if (S.cur !== HOME && !S.boards.has(S.cur)) { go(HOME); return; }
+  if (S.cur !== HOME && S.cur !== INBOX && !S.boards.has(S.cur)) { go(HOME); return; }
   renderCrumbs();
   const list = [...S.items.values()].filter(it => it.board === S.cur);
   const ids = new Set(list.map(i => i.id));
@@ -1255,6 +1283,7 @@ function renderInner(){
     const cc = colEl.querySelector(".col-count"); if (cc){ const nf = kids.filter(k => k.type === "file").length, nc = kids.length - nf, pl = (n, w) => n + " " + w + (n === 1 ? "" : "s"); cc.textContent = [nc && pl(nc, "card"), nf && pl(nf, "file")].filter(Boolean).join(", "); }
   }
   emptyEl.hidden = list.length > 0;
+  $("#empty-inbox").hidden = S.cur !== INBOX; $("#empty-board").hidden = S.cur === INBOX;
   sizeCanvas(); markSel();
   if (typeof cmDraw === "function" && CM.ready) cmDraw();
 }
@@ -2729,6 +2758,7 @@ function openMenu(id, btn){
     item("Fill from a template…", ()=>openGallery(it.target)); item("Save as template…", ()=>saveAsTemplate(it.target));
   }
   if (it.col) item("Move out of column", ()=>{ const c = S.items.get(it.col); save(id, {col: null, x: (c?.x || 0) + 330, y: c?.y || 0, z: Date.now()}, 0); render(); });
+  if (it.type !== "board") item("Move to board…", ()=>openMoveTo(S.sel.size > 1 && S.sel.has(id) ? [...S.sel] : [id]));
   if (it.type === "image" && it.url) item("Replace image", ()=>pickImageFor(id));
   if (it.type === "file" && it.url) item("Replace file", ()=>pickImageFor(id));
   if (it.type === "swatch") item("Edit color", ()=>openSwEd(id));
@@ -2858,6 +2888,217 @@ function toast(msg, action){
   document.body.append(toastEl);
   clearTimeout(toastT); const el = toastEl; toastT = setTimeout(()=>{ el.remove(); if (toastEl === el) toastEl = null; }, action ? 6500 : 4000);
 }
+
+
+/* ---------- quick notes and the Inbox ---------- */
+/* A capture (text plus photos and videos) is written to an IndexedDB outbox first, so it is never lost,
+   even with no signal. It is then uploaded and filed into the Inbox board as soon as the app can reach the server. */
+const QN_DRAFT = "corkboard-qn-draft";
+const outbox = (()=>{
+  let dbp = null; const mem = new Map();
+  const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open("corkboard-outbox", 1); r.onupgradeneeded = () => r.result.createObjectStore("q", {keyPath: "id"}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch(e){ rej(e); } }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction("q", mode); const rq = fn(t.objectStore("q")); t.oncomplete = () => res(rq ? rq.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+  return {
+    async put(rec){ try { await tx("readwrite", s => s.put(rec)); } catch(e){ mem.set(rec.id, rec); } },
+    async del(id){ mem.delete(id); try { await tx("readwrite", s => s.delete(id)); } catch(e){} },
+    async all(){ let a = []; try { a = (await tx("readonly", s => s.getAll())) || []; } catch(e){} return [...a, ...mem.values()].sort((x, y) => x.created - y.created); }
+  };
+})();
+let qnPending = 0, qnBusy = false, qnStarted = false; const qnT0 = Date.now();
+const qnUploaded = new Map();
+async function refreshPending(){ qnPending = (await outbox.all()).length; updateInboxBadge(); }
+function updateInboxBadge(){
+  const b = $("#inbox-badge"); if (!b) return;
+  const n = [...S.items.values()].filter(i => i.board === INBOX && !i.col).length + qnPending;
+  b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n;
+  $("#inbox-btn").title = "Inbox" + (qnPending ? " (" + qnPending + " waiting to sync)" : "");
+}
+const escHtml = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const textToHtml = t => t.split("\n").map(l => "<div>" + (l.trim() ? escHtml(l) : "<br>") + "</div>").join("");
+function estH(it){
+  if (it.type === "column") return 90 + [...S.items.values()].filter(k => k.col === it.id).reduce((a, k) => a + estH(k) + 8, 0);
+  if (it.type === "image") return 220; if (it.type === "file") return 150; if (it.type === "table") return 40 + 32 * ((it.rows || []).length || 3);
+  if (it.type === "todo") return 70 + 32 * ((it.todos || []).length || 1);
+  if (it.type === "note") return 56 + 24 * Math.ceil(((it.html || "").replace(/<[^>]+>/g, "").length || 1) / 30);
+  return 110;
+}
+const heightOf = it => { const el = els.get(it.id); return el && el.offsetHeight ? el.offsetHeight : estH(it); };
+function boardBottom(bid){
+  let y = 0; for (const it of S.items.values()) if (it.board === bid && !it.col) y = Math.max(y, (it.y || 0) + heightOf(it));
+  return y;
+}
+function inboxSpot(){
+  const X = [24, 354, 684], bottoms = [24, 24, 24];
+  for (const it of S.items.values()){
+    if (it.board !== INBOX || it.col) continue;
+    const c = Math.max(0, Math.min(2, Math.round(((it.x || 0) - 24) / 330)));
+    bottoms[c] = Math.max(bottoms[c], (it.y || 0) + heightOf(it) + 24);
+  }
+  const k = bottoms.indexOf(Math.min(...bottoms)); return {x: X[k], y: bottoms[k]};
+}
+async function qnCreate(id, data){
+  creating.add(id); S.items.set(id, {...data, id});
+  try { await store.set("items", id, data); }
+  catch(e){ creating.delete(id); S.items.delete(id); render(); throw e; }
+}
+async function sendCapture(rec){
+  const up = qnUploaded.get(rec.id) || {}; qnUploaded.set(rec.id, up);
+  for (let i = 0; i < rec.files.length; i++){
+    if (up[i]) continue;
+    if (!assets) throw new Error("storage not ready");
+    const f = rec.files[i];
+    const res = await assets.upload(new File([f.blob], f.name, {type: f.type}));
+    up[i] = {url: res.url || ("/_blob/" + res.id), asset: res.id, size: res.sizeBytes || f.size, mime: res.contentType || f.type || ""};
+  }
+  const now = rec.created, hasMedia = rec.files.length > 0, spot = inboxSpot();
+  const base = (type, extra) => ({board: INBOX, type, x: 0, y: 0, w: DEFW[type], col: null, order: now, created: now, z: now, color: "", ...JSON.parse(JSON.stringify(DEFAULTS[type] || {})), ...extra});
+  const colId = hasMedia ? rec.id + "c" : null;
+  if (hasMedia){
+    const when = new Date(rec.created).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+    await qnCreate(colId, base("column", {x: spot.x, y: spot.y, title: "Quick note · " + when}));
+  }
+  if (rec.text) await qnCreate(rec.id + "n", base("note", {html: textToHtml(rec.text), col: colId, x: hasMedia ? 0 : spot.x, y: hasMedia ? 0 : spot.y}));
+  for (let i = 0; i < rec.files.length; i++){
+    const f = rec.files[i], u = up[i], isImg = IMG_OK.test(f.type);
+    await qnCreate(rec.id + "m" + i, base(isImg ? "image" : "file", {col: colId, order: now + 1 + i,
+      ...(isImg ? {url: u.url, asset: u.asset} : {url: u.url, asset: u.asset, name: f.name, size: u.size, mime: u.mime})}));
+  }
+}
+async function flushOutbox(){
+  if (qnBusy || !store || !qnPending || !navigator.onLine) return;
+  if (store.mode !== "cloud" || !(S.ready.b && S.ready.i)){   /* the page opened with no signal: reload to reconnect, then send */
+    if (Date.now() - qnT0 < 12000) return;
+    try { const t = +sessionStorage.getItem("qn-reloaded") || 0; if (Date.now() - t > 30000){ sessionStorage.setItem("qn-reloaded", String(Date.now())); location.reload(); } } catch(e){}
+    return;
+  }
+  qnBusy = true; let sent = 0;
+  try {
+    for (const rec of await outbox.all()){
+      try { await sendCapture(rec); await outbox.del(rec.id); qnUploaded.delete(rec.id); sent++; }
+      catch(e){ console.warn("Quick note not sent yet", e); break; }
+    }
+  } finally {
+    qnBusy = false; await refreshPending(); render();
+    if (sent && !qnPending) toast(sent === 1 ? "Quick note saved to your Inbox." : sent + " quick notes saved to your Inbox.", S.cur === INBOX ? null : {label: "Open", fn: ()=>go(INBOX)});
+  }
+}
+function qnReady(){
+  if (qnStarted) return; qnStarted = true;
+  refreshPending().then(flushOutbox);
+  setInterval(flushOutbox, 8000);
+  window.addEventListener("online", flushOutbox);
+  /* opened from the home-screen shortcut or the phone's Share menu */
+  const u = new URL(location.href), q = u.searchParams;
+  if (["quick", "title", "text", "url"].some(k => q.has(k))){
+    const txt = [...new Set([q.get("title"), q.get("text"), q.get("url")].filter(Boolean))].join("\n");
+    ["quick", "title", "text", "url"].forEach(k => q.delete(k));
+    history.replaceState(null, "", u.pathname + (q.toString() ? "?" + q : "") + u.hash);
+    openQuick(txt || undefined);
+  }
+}
+function openQuick(prefill){
+  if (document.querySelector(".qn-ov")) return;
+  closeMenu(); closePrefs();
+  const files = [];
+  const ov = h("div", "qn-ov"), sh = h("div", "qn"); sh.setAttribute("role", "dialog"); sh.setAttribute("aria-label", "Quick note");
+  const head = h("div", "qn-head"), x = h("button", "qn-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close");
+  head.append(h("b", "", "Quick note"), x);
+  const ta = document.createElement("textarea"); ta.placeholder = "Jot something down…"; ta.setAttribute("aria-label", "Note");
+  let draft = ""; try { draft = localStorage.getItem(QN_DRAFT) || ""; } catch(e){}
+  ta.value = prefill != null ? prefill : draft;
+  const att = h("div", "qn-att");
+  const mk = (cls, label, svg) => { const b = h("button", "btn ghost " + cls); b.type = "button"; b.innerHTML = svg + label; return b; };
+  const cam = mk("qn-cam", "Camera", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>');
+  const pick = mk("qn-pick", "Attach", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>');
+  const save = h("button", "btn qn-save", "Save"); save.type = "button";
+  const mkIn = capture => { const i = document.createElement("input"); i.type = "file"; i.hidden = true; i.accept = "image/*,video/*"; if (capture){ i.setAttribute("capture", "environment"); } else i.multiple = true; return i; };
+  const inCam = mkIn(true), inPick = mkIn(false);
+  const grow = h("span", "grow");
+  const row = h("div", "qn-row"); row.append(cam, pick, grow, save);
+  sh.append(head, ta, att, row, inCam, inPick); ov.append(sh); document.body.append(ov);
+  const upd = () => { save.disabled = !ta.value.trim() && !files.length; };
+  const close = () => { ov.remove(); document.removeEventListener("keydown", key, true); files.forEach(f => f._url && URL.revokeObjectURL(f._url)); };
+  const draw = () => {
+    att.textContent = "";
+    files.forEach((f, i) => {
+      const th = h("div", "qn-th"); f._url = f._url || URL.createObjectURL(f);
+      if (/^image\//.test(f.type)){ const im = document.createElement("img"); im.src = f._url; im.alt = ""; th.append(im); }
+      else if (/^video\//.test(f.type)){ const v = document.createElement("video"); v.src = f._url + "#t=0.1"; v.muted = true; v.preload = "metadata"; v.playsInline = true; th.append(v, h("span", "tag", "Video")); }
+      else th.append(h("span", "", f.name));
+      const rm = h("button", "", "×"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + f.name);
+      rm.addEventListener("click", ()=>{ files.splice(i, 1); draw(); });
+      th.append(rm); att.append(th);
+    });
+    upd();
+  };
+  const add = list => { for (const f of list) files.push(f); draw(); };
+  cam.addEventListener("click", ()=>inCam.click()); pick.addEventListener("click", ()=>inPick.click());
+  for (const inp of [inCam, inPick]) inp.addEventListener("change", ()=>{ add([...inp.files]); inp.value = ""; });
+  ta.addEventListener("input", ()=>{ upd(); if (prefill == null){ try { localStorage.setItem(QN_DRAFT, ta.value); } catch(e){} } });
+  const doSave = async () => {
+    const text = ta.value.trim(); if (!text && !files.length) return;
+    save.disabled = true;
+    await outbox.put({id: uid(), created: Date.now(), text, files: files.map(f => ({name: f.name || "capture", type: f.type, size: f.size, blob: f}))});
+    try { localStorage.removeItem(QN_DRAFT); } catch(e){}
+    close(); await refreshPending();
+    toast(navigator.onLine ? "Saved to your Inbox." : "Saved. It will sync when you’re back online.");
+    flushOutbox();
+  };
+  save.addEventListener("click", doSave);
+  x.addEventListener("click", close);
+  ov.addEventListener("pointerdown", e => { if (e.target === ov && !files.length) close(); });
+  const key = e => {
+    if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); doSave(); }
+  };
+  document.addEventListener("keydown", key, true);
+  upd(); setTimeout(()=>{ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60);
+}
+function boardPath(id){
+  const parts = []; let b = id, g = 0;
+  while (b && b !== HOME && g++ < 50){ parts.unshift(boardName(b)); b = S.boards.get(b)?.parent || HOME; }
+  return parts.join(" › ");
+}
+function openMoveTo(ids){
+  ids = ids.filter(id => S.items.get(id) && S.items.get(id).type !== "board"); if (!ids.length) return;
+  const cur = S.items.get(ids[0]).board;
+  const opts = [[HOME, "Home", ""], [INBOX, "Inbox", ""]]
+    .concat([...S.boards.keys()].map(id => [id, boardName(id), boardPath(S.boards.get(id)?.parent || HOME)]).sort((a, b) => (a[2] + " › " + a[1]).localeCompare(b[2] + " › " + b[1])))
+    .filter(o => o[0] !== cur);
+  const ov = h("div", "overlay"), dl = h("div", "dialog"); dl.setAttribute("role", "dialog"); dl.setAttribute("aria-label", "Move to board");
+  dl.append(h("h2", "", ids.length > 1 ? "Move " + ids.length + " cards to…" : "Move to…"));
+  const q = document.createElement("input"); q.placeholder = "Search boards"; q.setAttribute("aria-label", "Search boards");
+  const list = h("div", "mv-list"); dl.append(q, list);
+  const row = h("div", "row"), cancel = h("button", "btn ghost", "Cancel"); row.append(cancel); dl.append(row); ov.append(dl); document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape"){ e.preventDefault(); close(); } };
+  document.addEventListener("keydown", key, true);
+  const draw = () => {
+    list.textContent = ""; const f = q.value.trim().toLowerCase();
+    for (const [id, name, path] of opts){
+      if (f && !(name + " " + path).toLowerCase().includes(f)) continue;
+      const b = h("button", "", name); b.type = "button"; if (path) b.append(h("small", "", path));
+      b.addEventListener("click", ()=>{ close(); moveToBoard(ids, id); }); list.append(b);
+    }
+    if (!list.children.length) list.append(h("small", "", "No boards match."));
+  };
+  q.addEventListener("input", draw); draw();
+  cancel.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
+  q.focus();
+}
+function moveToBoard(ids, target){
+  const moving = new Set(ids);
+  for (const id of ids){ const it = S.items.get(id); if (it && it.type === "column") for (const k of S.items.values()) if (k.col === id) moving.add(k.id); }
+  const tops = [...moving].filter(id => { const it = S.items.get(id); return it && !(it.col && moving.has(it.col)); });
+  let y = (boardBottom(target) || 0) + 30; if (!boardBottom(target)) y = 24;
+  tops.forEach((id, i) => { const it = S.items.get(id); const hh = heightOf(it); save(id, {board: target, col: null, x: 24, y, z: Date.now() + i}, 0); y += hh + 20; });
+  for (const id of moving) if (!tops.includes(id)) save(id, {board: target}, 0);
+  flushAll(); S.sel = new Set(); closeMenu(); render();
+  toast("Moved to " + boardName(target) + ".", {label: "Open", fn: ()=>go(target)});
+}
+$("#qn-tool").addEventListener("click", ()=>openQuick());
+$("#inbox-btn").addEventListener("click", ()=>go(INBOX));
+if ("serviceWorker" in navigator) window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 
 /* ---------- templates ---------- */
 const FIELDS = {file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
