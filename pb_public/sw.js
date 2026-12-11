@@ -34,7 +34,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: e.data ? e.data.text() : "Corkboard"}; }
   const when = d.due ? new Date(d.due).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
-  const body = d.body || [when ? "Due " + when : "", d.board].filter(Boolean).join(" · ");
+  const body = d.body || [when ? "Due " + when : "", d.list ? "in " + d.list : "", d.board].filter(Boolean).join(" · ");
   e.waitUntil(self.registration.showNotification(d.title || "Corkboard", {body, icon: "icon-192.png", badge: "favicon.png", tag: d.tag || undefined, data: {boardId: d.boardId || "home", item: d.item || ""}}));
 });
 self.addEventListener("notificationclick", e => {

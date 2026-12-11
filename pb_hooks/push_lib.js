@@ -55,27 +55,33 @@ function boardName(boardId) {
   try { return JSON.parse($app.findRecordById("boards", boardId).getString("data")).name || "Untitled board"; } catch (e) { return ""; }
 }
 
-// Called once a minute: sends each reminder that has come due, once.
+// Called once a minute: sends each reminder that has come due, once. Covers whole cards and single to-do items.
 function runReminders() {
   const now = Date.now();
   let recs = [];
-  try { recs = $app.findRecordsByFilter("items", "data.due > 0", "", 1000, 0); } catch (e) { console.log("reminders: " + e); return; }
+  try { recs = $app.findRecordsByFilter("items", "data.due > 0 || data ~ 'remind'", "", 1000, 0); } catch (e) { console.log("reminders: " + e); return; }
   const sent = {};
-  for (const rec of recs) {
-    let d;
-    try { d = JSON.parse(rec.getString("data")); } catch (e) { continue; }
-    if (!d || d.deleted || typeof d.due !== "number" || typeof d.remind !== "number") continue;
-    const fireAt = d.due - d.remind;
-    if (now < fireAt || now > d.due + 12 * 3600 * 1000) continue;
-    const key = rec.id + ":" + d.due + ":" + d.remind;
-    try { $app.findFirstRecordByFilter("push_sent", "key = {:k}", { k: key }); continue; } catch (e) { /* not sent yet */ }
+  const fire = (rec, d, key, due, remind, title, list) => {
+    const fireAt = due - remind;
+    if (now < fireAt || now > due + 12 * 3600 * 1000) return;
+    try { $app.findFirstRecordByFilter("push_sent", "key = {:k}", { k: key }); return; } catch (e) { /* not sent yet */ }
     try {
       const log = new Record($app.findCollectionByNameOrId("push_sent"));
       log.set("key", key); $app.save(log);
-    } catch (e) { continue; }
-    const owner = rec.getString("owner");
-    const board = boardName(d.board);
-    sent[key] = sendToOwner(owner, { title: textOf(d), due: d.due, remind: d.remind, board: board, boardId: d.board || "home", item: rec.id, tag: key });
+    } catch (e) { return; }
+    sent[key] = sendToOwner(rec.getString("owner"), { title: title, list: list || "", due: due, remind: remind, board: boardName(d.board), boardId: d.board || "home", item: rec.id, tag: key });
+  };
+  for (const rec of recs) {
+    let d;
+    try { d = JSON.parse(rec.getString("data")); } catch (e) { continue; }
+    if (!d || d.deleted) continue;
+    if (typeof d.due === "number" && typeof d.remind === "number") fire(rec, d, rec.id + ":" + d.due + ":" + d.remind, d.due, d.remind, textOf(d), "");
+    if (Array.isArray(d.todos)) {
+      d.todos.forEach((x, idx) => {
+        if (!x || x.d || typeof x.due !== "number" || typeof x.remind !== "number") return;
+        fire(rec, d, rec.id + ":" + (x.i || "t" + idx) + ":" + x.due + ":" + x.remind, x.due, x.remind, String(x.t || "To-do item").slice(0, 90), d.title || "To-do list");
+      });
+    }
   }
   // keep the log tidy
   if (new Date().getMinutes() === 0) {

@@ -279,6 +279,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .todo-row{display:flex;align-items:flex-start;gap:9px;padding:3px 0}
 .todo-row input{margin:3px 0 0;width:16px;height:16px;accent-color:var(--accent);flex:none;cursor:pointer}
 .todo-text{flex:1;min-width:0}
+.todo-due{flex:none;margin-top:3px;border:0;background:none;padding:0 2px;font:500 calc(11px * var(--ts))/1.35 inherit;font-family:inherit;color:var(--muted);opacity:.85;cursor:pointer;white-space:nowrap}.todo-due:hover{color:var(--ink)}.todo-due.over{color:#C0392B;opacity:1}.todo-due.today{color:var(--ink)}.todo-due.done{text-decoration:line-through;opacity:.5}
 .todo-row.done .todo-text{color:var(--muted);text-decoration:line-through}
 .todo-act{display:flex;gap:1px;flex:none;margin:-1px -4px 0 0;opacity:0;transition:opacity .12s}
 .todo-row:hover .todo-act,.todo-row:focus-within .todo-act,.todo-row.lifting .todo-act{opacity:1}
@@ -1274,7 +1275,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "fe1225252a";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "e01a872025";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1521,10 +1522,10 @@ const BUILD = {
   },
   todo(el, it){
     const b = shell(el, it);
-    const todos = (it.todos || []).map(x => ({t: x.t || "", d: !!x.d}));
-    const commit = (delay) => save(it.id, {todos: todos.map(x => ({t: x.t, d: x.d}))}, delay);
+    const todos = (it.todos || []).map(x => ({t: x.t || "", d: !!x.d, i: x.i || uid(), ...(x.due ? {due: x.due, remind: typeof x.remind === "number" ? x.remind : null} : {})}));
+    const commit = (delay) => save(it.id, {todos: todos.map(x => ({...x}))}, delay);
     const title = plain("todo-title", it.title, "To-do list", v => save(it.id, {title: v}), {single: true, keys: ev => {
-      if (ev.key === "Enter"){ ev.preventDefault(); if (!todos.length){ todos.push({t:"", d:false}); commit(); } draw(0); }
+      if (ev.key === "Enter"){ ev.preventDefault(); if (!todos.length){ todos.push({t:"", d:false, i:uid()}); commit(); } draw(0); }
     }});
     const listEl = h("div", "todo-list");
     const draw = (focusIdx) => {
@@ -1534,10 +1535,14 @@ const BUILD = {
         const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = x.d; cb.setAttribute("aria-label", "Mark done");
         cb.addEventListener("change", ()=>{ x.d = cb.checked; r.classList.toggle("done", x.d); commit(0); });
         const tx = plain("todo-text", x.t, "Item", v => { x.t = v; commit(); }, {single: true, keys: ev => {
-          if (ev.key === "Enter"){ ev.preventDefault(); todos.splice(i + 1, 0, {t: "", d: false}); commit(); draw(i + 1); }
+          if (ev.key === "Enter"){ ev.preventDefault(); todos.splice(i + 1, 0, {t: "", d: false, i: uid()}); commit(); draw(i + 1); }
           else if (ev.key === "Backspace" && !tx.textContent){ ev.preventDefault(); todos.splice(i, 1); commit(); draw(Math.max(0, i - 1)); }
         }});
         const act = h("div", "todo-act");
+        const bellB = h("button", "td-due-btn"); bellB.type = "button"; bellB.title = x.due ? "Change due date / reminder" : "Set due date / reminder"; bellB.setAttribute("aria-label", bellB.title);
+        bellB.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8.5" r="5"/><path d="M8 5.8V8.6l1.9 1.2M5.2 2.2L3.4 3.6M10.8 2.2l1.8 1.4"/></svg>';
+        bellB.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
+        bellB.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
         const grip = h("button", "td-grip"); grip.type = "button"; grip.title = "Drag to reorder"; grip.setAttribute("aria-label", "Drag to reorder");
         grip.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="4" r="1.2"/><circle cx="10" cy="4" r="1.2"/><circle cx="6" cy="8" r="1.2"/><circle cx="10" cy="8" r="1.2"/><circle cx="6" cy="12" r="1.2"/><circle cx="10" cy="12" r="1.2"/></svg>';
         const del = h("button", "td-del"); del.type = "button"; del.title = "Delete item"; del.setAttribute("aria-label", "Delete item");
@@ -1545,8 +1550,16 @@ const BUILD = {
         del.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
         del.addEventListener("click", ev => { ev.stopPropagation(); todos.splice(i, 1); commit(0); draw(); });
         grip.addEventListener("pointerdown", ev => sortStart(ev, r, i, grip));
-        act.append(grip, del);
-        r.append(cb, tx, act); listEl.append(r);
+        act.append(bellB, grip, del);
+        r.append(cb, tx);
+        if (x.due){
+          const dd = h("button", "todo-due " + (x.d ? "done" : dueState(x.due)), fmtDue(x.due) + (typeof x.remind === "number" ? " 🔔" : "")); dd.type = "button";
+          dd.title = "Due " + new Date(x.due).toLocaleString() + ". Click to change.";
+          dd.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
+          dd.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
+          r.append(dd);
+        }
+        r.append(act); listEl.append(r);
       });
       if (focusIdx != null){ const t = listEl.querySelectorAll(".todo-text")[focusIdx]; if (t) caretEnd(t); else title.focus(); }
     };
@@ -1577,7 +1590,7 @@ const BUILD = {
     // Floats on the card's bottom edge on hover or selection, so it never adds height to the list.
     const add = h("button", "todo-add", "+ Add item"); add.type = "button";
     add.addEventListener("pointerdown", ev => ev.stopPropagation());
-    add.addEventListener("click", ev => { ev.stopPropagation(); todos.push({t: "", d: false}); commit(); draw(todos.length - 1); });
+    add.addEventListener("click", ev => { ev.stopPropagation(); todos.push({t: "", d: false, i: uid()}); commit(); draw(todos.length - 1); });
     b.append(title, listEl); el.append(add);
   },
   board(el, it){
@@ -3676,8 +3689,16 @@ function dueChip(el, it){
 setInterval(() => { for (const [id, el] of els){ const it = S.items.get(id); if (it && it.due) dueChip(el, it); } updateRemBadge(); }, 60000);
 
 function localInput(ms){ const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); }
-function openDue(id){
-  const it = S.items.get(id); if (!it) return;
+function openDue(id, ti){
+  const card = S.items.get(id); if (!card) return;
+  const isT = ti != null, it = isT ? {...((card.todos || [])[ti] || {}), id, type: "todo-item"} : card;
+  if (isT && !(card.todos || [])[ti]) return;
+  const setDue = (due, remind) => {
+    if (!isT){ save(id, {due, remind}, 0); return; }
+    const todos = (card.todos || []).map(x => ({...x, i: x.i || uid()}));
+    if (due == null){ delete todos[ti].due; delete todos[ti].remind; } else { todos[ti].due = due; todos[ti].remind = remind; }
+    save(id, {todos}, 0);
+  };
   const ov = h("div", "overlay"), dl = h("div", "dialog"); dl.setAttribute("role", "dialog"); dl.setAttribute("aria-label", "Due date and reminder");
   const tm = new Date(); tm.setDate(tm.getDate() + 1); tm.setHours(9, 0, 0, 0);
   const inp = document.createElement("input"); inp.type = "datetime-local"; inp.value = localInput(it.due || tm.getTime());
@@ -3694,7 +3715,7 @@ function openDue(id){
   } else sel.value = String(it.due ? (typeof it.remind === "number" ? it.remind : -1) : 0);
   const showCust = () => { cust.hidden = sel.value !== "-2"; }; showCust();
   const lab = (t, el) => { const l = h("label", "dlg-lbl", t); l.style.display = "block"; return [l, el]; };
-  dl.append(h("h2", "", "Due date & reminder"), h("p", "", "“" + cardText(it) + "”"), ...lab("Due", inp), ...lab("Remind me", sel), cust);
+  dl.append(h("h2", "", "Due date & reminder"), h("p", "", "“" + (isT ? (it.t || "Item") : cardText(it)) + "”"), ...lab("Due", inp), ...lab("Remind me", sel), cust);
   const hint = h("p", "due-hint"); dl.append(hint);
   const refreshHint = async () => {
     hint.textContent = ""; if (sel.value === "-1") return;
@@ -3706,7 +3727,7 @@ function openDue(id){
   };
   sel.addEventListener("change", () => { showCust(); refreshHint(); if (sel.value === "-2") cn.focus(); }); refreshHint();
   const row = h("div", "row"), cancel = h("button", "btn ghost", "Cancel"), ok = h("button", "btn", "Save"); cancel.type = ok.type = "button";
-  if (it.due){ const clr = h("button", "btn ghost danger-t", "Remove"); clr.type = "button"; clr.style.marginRight = "auto"; clr.addEventListener("click", () => { close(); save(id, {due: null, remind: null}, 0); render(); }); row.append(clr); }
+  if (it.due){ const clr = h("button", "btn ghost danger-t", "Remove"); clr.type = "button"; clr.style.marginRight = "auto"; clr.addEventListener("click", () => { close(); setDue(null, null); render(); }); row.append(clr); }
   row.append(cancel, ok); dl.append(row); ov.append(dl); document.body.append(ov);
   const close = () => { ov.remove(); document.removeEventListener("keydown", key, true); };
   const key = e => { if (e.key === "Escape"){ e.preventDefault(); close(); } else if (e.key === "Enter" && e.target.tagName !== "SELECT"){ e.preventDefault(); done(); } };
@@ -3714,7 +3735,7 @@ function openDue(id){
     const ms = new Date(inp.value).getTime(); if (!isFinite(ms)){ toast("Pick a date and time."); return; }
     let r = Number(sel.value);
     if (r === -2){ const n = Math.round(Number(cn.value)); if (!(n >= 1)){ toast("Enter how long before, like 30 minutes."); cn.focus(); return; } r = n * Number(cu.value); }
-    close(); save(id, {due: ms, remind: r < 0 ? null : r}, 0); render();
+    close(); setDue(ms, r < 0 ? null : r); render();
     toast("Due " + fmtDue(ms));
   };
   document.addEventListener("keydown", key, true);
@@ -3758,10 +3779,18 @@ async function testPush(){
   return r.json();
 }
 
-function dueItems(){ return [...S.items.values()].filter(i => i.due && i.board !== undefined).sort((a, b) => a.due - b.due); }
+/* Everything with a due date: whole cards, and individual to-do items that aren't ticked off. */
+function dueItems(){
+  const out = [];
+  for (const i of S.items.values()){
+    if (i.due) out.push({it: i, due: i.due, remind: i.remind});
+    if (i.type === "todo") (i.todos || []).forEach((x, ti) => { if (x.due && !x.d) out.push({it: i, due: x.due, remind: x.remind, ti, text: x.t}); });
+  }
+  return out.sort((a, b) => a.due - b.due);
+}
 function updateRemBadge(){
   const b = $("#rem-badge"); if (!b) return;
-  const n = dueItems().filter(i => dueState(i.due) !== "later").length;
+  const n = dueItems().filter(e => dueState(e.due) !== "later").length;
   b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n;
 }
 let remDraw = null;
@@ -3794,15 +3823,18 @@ function openReminders(){
     if (!items.length){ list.append(h("div", "tr-empty", "Nothing is due. Set a due date from a card's ⋯ menu.")); return; }
     const groups = [["over", "Overdue"], ["today", "Today"], ["later", "Upcoming"]];
     for (const [k, label] of groups){
-      const g = items.filter(i => dueState(i.due) === k); if (!g.length) continue;
+      const g = items.filter(e => dueState(e.due) === k); if (!g.length) continue;
       list.append(h("div", "rem-h " + k, label));
-      for (const it of g){
+      for (const e of g){
+        const it = e.it, isT = e.ti != null;
         const r = h("div", "tr-row rem-row"), tx = h("div", "tr-tx"), act = h("div", "tr-act");
         const bpath = it.board === INBOX ? "Inbox" : it.board === HOME ? "Home" : boardPath(it.board);
-        tx.append(h("b", "", cardText(it)), h("small", "", fmtDue(it.due) + " · " + bpath + (typeof it.remind === "number" ? " · 🔔" : "")));
+        tx.append(h("b", "", isT ? (e.text || "Item") : cardText(it)), h("small", "", fmtDue(e.due) + " · " + (isT ? "in “" + (it.title || "To-do list").slice(0, 40) + "” · " : "") + bpath + (typeof e.remind === "number" ? " · 🔔" : "")));
         tx.style.cursor = "pointer"; tx.addEventListener("click", () => { close(); if (it.board === INBOX) $("#inbox-btn").click(); else go(it.board); setTimeout(() => { select(it.id); const el = els.get(it.id); if (el && el.scrollIntoView) el.scrollIntoView({block: "center", inline: "center", behavior: "smooth"}); }, 250); });
         const ed = h("button", "btn ghost sm", "Edit"), dn = h("button", "btn ghost sm", "Done"); ed.type = dn.type = "button";
-        ed.addEventListener("click", () => openDue(it.id)); dn.addEventListener("click", () => { save(it.id, {due: null, remind: null}, 0); render(); toast("Marked done."); });
+        ed.addEventListener("click", () => openDue(it.id, e.ti)); dn.addEventListener("click", () => {
+          if (isT){ const todos = (it.todos || []).map(x => ({...x})); todos[e.ti].d = true; save(it.id, {todos}, 0); } else save(it.id, {due: null, remind: null}, 0);
+          render(); toast("Marked done."); });
         act.append(ed, dn); r.append(tx, act); list.append(r);
       }
     }
