@@ -142,6 +142,7 @@ body.ibx-open .zoom{right:346px}
 .due-chip{position:absolute;left:8px;top:-10px;z-index:4;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;font:600 11px/1 inherit;font-family:inherit;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);touch-action:manipulation}
 .due-chip.today{color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
 .due-chip.over{color:#fff;background:#C0392B;border-color:#C0392B}
+.due-custom{display:flex;align-items:center;gap:8px;margin-top:8px}.due-custom[hidden]{display:none}.due-custom input{width:84px}.due-custom span{color:var(--muted);font-size:14px}
 .due-hint{font-size:13px;color:var(--muted);min-height:20px;margin:6px 0 0}.due-hint .btn{margin-left:6px}
 .dialog.rem{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column}
 .rem-push{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px;font-size:13px;color:var(--muted)}.rem-push span{flex:1 1 220px}
@@ -1273,7 +1274,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "139c01e415";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "fe1225252a";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3644,7 +3645,7 @@ function openTrash(){
   closeB.focus();
 }
 /* ---------- due dates, reminders and notifications ---------- */
-const REMIND_OPTS = [[-1, "No reminder"], [0, "At the time"], [5 * 6e4, "5 minutes before"], [15 * 6e4, "15 minutes before"], [36e5, "1 hour before"], [864e5, "1 day before"]];
+const REMIND_OPTS = [[-1, "No reminder"], [0, "At the time"], [5 * 6e4, "5 minutes before"], [15 * 6e4, "15 minutes before"], [36e5, "1 hour before"], [864e5, "1 day before"], [-2, "Custom…"]];
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 function fmtDue(ms){
   const d = new Date(ms), now = new Date(), diff = Math.round((dayStart(d) - dayStart(now)) / 864e5);
@@ -3682,9 +3683,18 @@ function openDue(id){
   const inp = document.createElement("input"); inp.type = "datetime-local"; inp.value = localInput(it.due || tm.getTime());
   const sel = document.createElement("select");
   for (const [v, l] of REMIND_OPTS){ const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); }
-  sel.value = String(it.due ? (typeof it.remind === "number" ? it.remind : -1) : 0);
+  const cust = h("div", "due-custom"), cn = document.createElement("input"), cu = document.createElement("select");
+  cn.type = "number"; cn.min = "1"; cn.step = "1"; cn.value = "30"; cn.setAttribute("aria-label", "Amount");
+  for (const [v, l] of [[6e4, "minutes"], [36e5, "hours"], [864e5, "days"], [6048e5, "weeks"]]){ const o = document.createElement("option"); o.value = v; o.textContent = l; cu.append(o); }
+  cu.setAttribute("aria-label", "Unit"); cu.value = String(6e4); cust.append(cn, cu, h("span", "", "before"));
+  const preset = REMIND_OPTS.some(([v]) => v === it.remind);
+  if (it.due && typeof it.remind === "number" && !preset){
+    sel.value = "-2";
+    const u = [6048e5, 864e5, 36e5, 6e4].find(x => it.remind % x === 0) || 6e4; cu.value = String(u); cn.value = String(Math.round(it.remind / u));
+  } else sel.value = String(it.due ? (typeof it.remind === "number" ? it.remind : -1) : 0);
+  const showCust = () => { cust.hidden = sel.value !== "-2"; }; showCust();
   const lab = (t, el) => { const l = h("label", "dlg-lbl", t); l.style.display = "block"; return [l, el]; };
-  dl.append(h("h2", "", "Due date & reminder"), h("p", "", "“" + cardText(it) + "”"), ...lab("Due", inp), ...lab("Remind me", sel));
+  dl.append(h("h2", "", "Due date & reminder"), h("p", "", "“" + cardText(it) + "”"), ...lab("Due", inp), ...lab("Remind me", sel), cust);
   const hint = h("p", "due-hint"); dl.append(hint);
   const refreshHint = async () => {
     hint.textContent = ""; if (sel.value === "-1") return;
@@ -3694,7 +3704,7 @@ function openDue(id){
     if (st.supported){ const b = h("button", "btn ghost sm", "Turn on"); b.type = "button"; b.addEventListener("click", async () => { try { await enablePush(); toast("Notifications are on for this device."); } catch(e){ toast(e.message || "Couldn't turn on notifications."); } refreshHint(); }); hint.append(b); }
     else hint.textContent = "This browser can't show push notifications, but the reminder will still appear in the Reminders list.";
   };
-  sel.addEventListener("change", refreshHint); refreshHint();
+  sel.addEventListener("change", () => { showCust(); refreshHint(); if (sel.value === "-2") cn.focus(); }); refreshHint();
   const row = h("div", "row"), cancel = h("button", "btn ghost", "Cancel"), ok = h("button", "btn", "Save"); cancel.type = ok.type = "button";
   if (it.due){ const clr = h("button", "btn ghost danger-t", "Remove"); clr.type = "button"; clr.style.marginRight = "auto"; clr.addEventListener("click", () => { close(); save(id, {due: null, remind: null}, 0); render(); }); row.append(clr); }
   row.append(cancel, ok); dl.append(row); ov.append(dl); document.body.append(ov);
@@ -3702,7 +3712,9 @@ function openDue(id){
   const key = e => { if (e.key === "Escape"){ e.preventDefault(); close(); } else if (e.key === "Enter" && e.target.tagName !== "SELECT"){ e.preventDefault(); done(); } };
   const done = () => {
     const ms = new Date(inp.value).getTime(); if (!isFinite(ms)){ toast("Pick a date and time."); return; }
-    const r = Number(sel.value); close(); save(id, {due: ms, remind: r < 0 ? null : r}, 0); render();
+    let r = Number(sel.value);
+    if (r === -2){ const n = Math.round(Number(cn.value)); if (!(n >= 1)){ toast("Enter how long before, like 30 minutes."); cn.focus(); return; } r = n * Number(cu.value); }
+    close(); save(id, {due: ms, remind: r < 0 ? null : r}, 0); render();
     toast("Due " + fmtDue(ms));
   };
   document.addEventListener("keydown", key, true);
