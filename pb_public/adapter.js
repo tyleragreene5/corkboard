@@ -241,6 +241,13 @@
       const rec = await pb.collection("uploads").create(fd);
       return { id: rec.id, url: fileURL(rec), sizeBytes: file.size, contentType: file.type || "" };
     },
+    async remove(id) {
+      try { await pb.collection("uploads").delete(id); } catch (e) { if (!(e && e.status === 404)) throw e; }
+    },
+    async list() {
+      const rs = await pb.collection("uploads").getFullList({ fields: "id,created", batch: 500 });
+      return rs.map(r => ({ id: r.id, created: Date.parse(String(r.created).replace(" ", "T")) || 0 }));
+    },
   };
 
   /* ---------- the signed-in person ---------- */

@@ -122,6 +122,18 @@ body.ibx-open .zoom{right:346px}
 .ibx-wait{padding:6px;background:var(--bg);border-radius:6px;font-size:12.5px}
 .hbtn.on{background:var(--bg)}
 @media (max-width:700px){#inbox-panel{display:none!important}}
+.dialog.trash{width:min(580px,100%);max-height:86vh;display:flex;flex-direction:column}
+.tr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.tr-head h2{margin:0}
+.tr-list{flex:1;min-height:80px;overflow-y:auto;margin:0 -6px 14px;border-top:1px solid var(--line)}
+.tr-empty{padding:30px 8px;text-align:center;color:var(--muted)}
+.tr-row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.tr-th{flex:0 0 42px;height:42px;border-radius:6px;background:var(--bg);display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:20px}
+.tr-th img{width:100%;height:100%;object-fit:cover}
+.tr-tx{flex:1;min-width:0}.tr-tx b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr-tx small{color:var(--muted);font-size:12px}
+.tr-act{display:flex;gap:6px;flex:0 0 auto}
+.btn.sm{padding:4px 9px;font-size:13px}.btn.danger-t{color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+@media (max-width:600px){.tr-row{flex-wrap:wrap}.tr-act{width:100%;justify-content:flex-end}}
 .qn-ov{position:fixed;inset:0;z-index:10003;background:rgba(10,14,18,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .qn{width:min(520px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--card);border-radius:14px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .qn-head{display:flex;align-items:center;justify-content:space-between}
@@ -558,11 +570,13 @@ const vp = $("#viewport"), canvas = $("#canvas"), emptyEl = $("#empty"), statusE
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
 function h(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-const S = { boards:new Map(), items:new Map(), cur:HOME, sel:new Set(), tpls:[], ready:{b:false, i:false} };
+const S = { boards:new Map(), items:new Map(), cur:HOME, sel:new Set(), tpls:[], tplReady:false, trash:{items:new Map(), boards:new Map()}, ready:{b:false, i:false} };
 const bnamePend = new Map();
 const els = new Map();
 const pend = new Map();
 const creating = new Set(), deleting = new Set(), uploading = new Set(), justUploaded = new Set();
+const restoring = new Set(), purging = new Set(), bdeleting = new Set(), brestoring = new Set(), bpurging = new Set();
+const TRASH_DAYS = 30;
 
 /* ---------- growing cards push the cards below them down ---------- */
 const lastH = new WeakMap(), PUSH_GAP = 16;
@@ -699,21 +713,43 @@ function saveBoard(id, patch){
 }
 
 function onBoards(rows){
-  const m = new Map();
-  for (const [id, d] of rows) m.set(id, {...d, id, ...(bnamePend.has(id) && S.boards.has(id) ? {name: S.boards.get(id).name} : {})});
-  for (const id of creating) if (!m.has(id) && S.boards.has(id)) m.set(id, S.boards.get(id));
-  for (const id of [...creating]) if (rows.some(r=>r[0]===id)) creating.delete(id);
-  S.boards = m; S.ready.b = true; render();
-}
-function onItems(rows){
-  const m = new Map(); const seen = new Set();
+  const m = new Map(), T = new Map(), seen = new Set();
   for (const [id, d] of rows){
     seen.add(id);
+    if (d.deleted){
+      if (bpurging.has(id)) continue;
+      if (brestoring.has(id)){ const cur = S.boards.get(id); if (cur) m.set(id, cur); continue; }
+      T.set(id, {...d, id}); bdeleting.delete(id); continue;
+    }
+    brestoring.delete(id);
+    if (bdeleting.has(id)) continue;
+    m.set(id, {...d, id, ...(bnamePend.has(id) && S.boards.has(id) ? {name: S.boards.get(id).name} : {})});
+  }
+  for (const id of [...bdeleting]) if (!seen.has(id)) bdeleting.delete(id);
+  for (const id of [...bpurging]) if (!seen.has(id)) bpurging.delete(id);
+  for (const [id, t] of S.trash.boards) if (bdeleting.has(id) && !T.has(id) && !bpurging.has(id)) T.set(id, t);
+  for (const id of creating) if (!m.has(id) && S.boards.has(id)) m.set(id, S.boards.get(id));
+  for (const id of [...creating]) if (rows.some(r=>r[0]===id)) creating.delete(id);
+  S.trash.boards = T; S.boards = m; S.ready.b = true; render();
+}
+function onItems(rows){
+  const m = new Map(), T = new Map(), seen = new Set();
+  for (const [id, d] of rows){
+    seen.add(id);
+    if (d.deleted){                                   /* in the trash: kept out of every board */
+      if (purging.has(id)) continue;
+      if (restoring.has(id)){ const cur = S.items.get(id); if (cur) m.set(id, cur); continue; }
+      T.set(id, {...d, id}); deleting.delete(id); continue;
+    }
+    restoring.delete(id);
     if (deleting.has(id)) continue;
     const p = pend.get(id);
     m.set(id, {...d, ...(p ? p.patch : {}), id});
   }
   for (const id of [...deleting]) if (!seen.has(id)) deleting.delete(id);
+  for (const id of [...purging]) if (!seen.has(id)) purging.delete(id);
+  for (const [id, t] of S.trash.items) if (deleting.has(id) && !T.has(id) && !purging.has(id)) T.set(id, t);
+  S.trash.items = T;
   for (const id of [...creating]){
     if (seen.has(id)) creating.delete(id);
     else if (S.items.has(id)) m.set(id, S.items.get(id));
@@ -735,7 +771,7 @@ function start(){
   try {
     store.watch("boards", rows => { clearTimeout(slow); onBoards(rows); }, err);
     store.watch("items", rows => { onItems(rows); }, err);
-    try { store.watch("templates", rows => { S.tpls = rows.map(([id, d]) => ({...d, id})); }, e => console.warn("templates", e)); } catch(e){ console.warn(e); }
+    try { store.watch("templates", rows => { S.tpls = rows.map(([id, d]) => ({...d, id})); S.tplReady = true; }, e => console.warn("templates", e)); } catch(e){ console.warn(e); }
   } catch(e){ err(e); }
 }
 function startLocal(){
@@ -1193,7 +1229,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "7a5ab638a2";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "c58a424b02";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1274,7 +1310,7 @@ $("#cm-btn").addEventListener("click", ()=>cmTogglePanel());
 $("#cm-tool").addEventListener("click", ()=>cmSetMode(!CM.mode));
 function render(){
   { const sb = $("#save-tpl"); if (sb){ const has = S.cur !== INBOX && [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; } }
-  try { renderInner(); updateInboxBadge(); syncInboxPanel(); }
+  try { renderInner(); updateInboxBadge(); syncInboxPanel(); if (trashDraw) trashDraw(); maybeAutoPurge(); }
   catch(e){ console.error(e); $("#loading").hidden = true; toast("Something went wrong drawing this board (" + e.message + "). Reload to try again."); }
 }
 function renderInner(){
@@ -2006,8 +2042,8 @@ const MAX_BYTES = window.CORKBOARD_MAX_BYTES || 32 * 1024 * 1024;
 const isAudio = f => /^audio\//.test(f.type) || /\.(mp3|wav|m4a|weba|aac|ogg|flac)$/i.test(f.name);
 async function fillFile(id, file, temp){
   if (!file) return;
-  if (!assets){ pickImages(); if (temp) deleteItems([id], false); return; }
-  if (file.size > MAX_BYTES){ toast(file.name + " is " + fmtSize(file.size) + ". Files can be up to " + fmtSize(MAX_BYTES) + "."); if (temp) deleteItems([id], false); return; }
+  if (!assets){ pickImages(); if (temp) deleteItems([id], false, {hard: true}); return; }
+  if (file.size > MAX_BYTES){ toast(file.name + " is " + fmtSize(file.size) + ". Files can be up to " + fmtSize(MAX_BYTES) + "."); if (temp) deleteItems([id], false, {hard: true}); return; }
   const el = els.get(id); if (el && el.contains(document.activeElement)) document.activeElement.blur();
   uploading.add(id); render();
   let ok = false;
@@ -2020,7 +2056,7 @@ async function fillFile(id, file, temp){
       ? "Couldn't upload " + file.name + ". Corkboard's storage doesn't accept audio files yet. Exporting it as an MP4 video with the audio works instead."
       : "Couldn't upload " + file.name + ". Corkboard can store video, PDFs, images and text documents up to 32 MB.");
   }
-  finally { uploading.delete(id); if (!ok && temp && S.items.has(id)) deleteItems([id], false); render(); }
+  finally { uploading.delete(id); if (!ok && temp && S.items.has(id)) deleteItems([id], false, {hard: true}); render(); }
 }
 const IMG_OK = /^image\/(png|jpe?g|gif|webp)$/;
 async function fillImage(id, file){
@@ -2541,6 +2577,7 @@ function openPrefs(){
     '<label class="pr"><input type="checkbox" id="p-ovl"> Don’t let cards overlap</label>' +
     '<div class="lbl">Open boards with</div>' + seg("p-open", [["single", "Single click"], ["double", "Double click"]], prefs.openBoard) +
     '<h4>Templates</h4><button type="button" class="btn ghost" id="p-mytpl" style="width:100%">Manage my templates…</button>' +
+    '<h4>Trash</h4><button type="button" class="btn ghost" id="p-trash" style="width:100%"></button>' +
     '<h4>Your data</h4><div class="p-row"><button type="button" class="btn ghost" id="p-export">Export everything…</button>' +
     (window.CORKBOARD_STANDALONE ? '<button type="button" class="btn ghost" id="p-import">Import…</button>' : '') + '</div>' +
     '<h4>App version</h4><div class="p-row"><span class="p-ver">Build <span id="p-ver"></span></span><button type="button" class="btn ghost" id="p-upd">Check for updates</button></div><div class="p-msg" id="p-updmsg" role="status"></div>' +
@@ -2563,6 +2600,8 @@ function openPrefs(){
   ts.addEventListener("input", ()=>{ prefs.ts = +ts.value / 100; savePrefs(); sync(); requestAnimationFrame(sizeCanvas); });
   ov.addEventListener("change", ()=>{ prefs.noOverlap = ov.checked; savePrefs(); sync(); });
   $("#p-mytpl", d).addEventListener("click", openMyTemplates);
+  { const n = trashGroups().length; $("#p-trash", d).textContent = n ? "Open trash (" + n + ")…" : "Open trash…"; }
+  $("#p-trash", d).addEventListener("click", openTrash);
   $("#p-export", d).addEventListener("click", ()=>{ closePrefs(); exportAll(); });
   $("#p-import", d)?.addEventListener("click", ()=>{ closePrefs(); pickImport(); });
   if (window.CORKBOARD_ACCOUNT){ $("#p-email", d).textContent = window.CORKBOARD_ACCOUNT.email(); $("#p-signout", d).addEventListener("click", ()=>{ flushAll(); window.CORKBOARD_ACCOUNT.signOut(); }); }
@@ -2820,9 +2859,9 @@ function removeItem(id){
   const it = S.items.get(id); if (!it) return;
   if (it.type === "board"){
     const b = S.boards.get(it.target);
-    if (!b){ deleteItems([id], false); return; }
+    if (!b){ deleteItems([id], false, {hard: true}); return; }
     const inner = countIn(it.target);
-    modal({title: "Delete “" + (b.name || "Untitled board") + "”?", text: inner ? "This also deletes the " + inner + (inner === 1 ? " card" : " cards") + " inside it, including any boards nested inside. This can't be undone." : "This can't be undone.", ok: "Delete board", danger: true, onOk: ()=>deleteBoardDeep(it)});
+    modal({title: "Delete “" + (b.name || "Untitled board") + "”?", text: inner ? "This also deletes the " + inner + (inner === 1 ? " card" : " cards") + " inside it, including any boards nested inside. It all goes to the trash, where you can restore it for " + TRASH_DAYS + " days." : "It goes to the trash, where you can restore it for " + TRASH_DAYS + " days.", ok: "Delete board", danger: true, onOk: ()=>deleteBoardDeep(it)});
     return;
   }
   if (it.type === "column") releaseKids(it);
@@ -2839,43 +2878,50 @@ function deleteSelected(){
   const set = new Set(ids);
   const boards = ids.map(id => S.items.get(id)).filter(it => it.type === "board" && S.boards.has(it.target));
   const run = () => {
-    const plainIds = [];
+    const plainIds = [], tgs = [];
     for (const id of ids){
       const it = S.items.get(id); if (!it) continue;
-      if (it.type === "board" && S.boards.has(it.target)){ deleteBoardDeep(it, true); continue; }
+      if (it.type === "board" && S.boards.has(it.target)){ tgs.push(deleteBoardDeep(it, true)); continue; }
       if (it.type === "column") releaseKids(it, set);
       plainIds.push(id);
     }
-    deleteItems(plainIds, !boards.length);
-    if (boards.length) toast(ids.length + " cards deleted");
+    if (plainIds.length) tgs.push(deleteItems(plainIds, false));
+    toast(ids.length + " cards moved to trash", {label: "Undo", fn: ()=>tgs.forEach(g => restoreGroup(g, {quiet: true}))});
   };
-  if (boards.length) modal({title: "Delete " + ids.length + " cards?", text: "This includes " + (boards.length === 1 ? "a board" : boards.length + " boards") + " and everything inside " + (boards.length === 1 ? "it" : "them") + ". This can't be undone.", ok: "Delete", danger: true, onOk: run});
+  if (boards.length) modal({title: "Delete " + ids.length + " cards?", text: "This includes " + (boards.length === 1 ? "a board" : boards.length + " boards") + " and everything inside " + (boards.length === 1 ? "it" : "them") + ". It all goes to the trash, where you can restore it for " + TRASH_DAYS + " days.", ok: "Delete", danger: true, onOk: run});
   else run();
 }
-function deleteItems(ids, undoable){
-  const copies = [];
+/* Deleting moves things to the trash for 30 days (see openTrash). Everything deleted in one go shares a group id,
+   so Undo and Restore bring the whole group back together. {hard:true} really deletes (for temporary placeholders). */
+function deleteItems(ids, undoable, opts = {}){
+  const tg = opts.tg || uid(), now = opts.now || Date.now(), done = [];
   for (const id of ids){
     const it = S.items.get(id); if (!it) continue;
-    dropPending(id);
-    const {id: _x, ...d} = it; copies.push([id, JSON.parse(JSON.stringify(d))]);
-    deleting.add(id); S.items.delete(id); put(store.del("items", id));
+    if (opts.hard){ dropPending(id); deleting.add(id); S.items.delete(id); put(store.del("items", id)); continue; }
+    flush(id);
+    S.trash.items.set(id, {...it, deleted: now, tg}); deleting.add(id); S.items.delete(id);
+    put(store.update("items", id, {deleted: now, tg})); done.push(id);
   }
   for (const id of ids) S.sel.delete(id);
   render();
-  if (undoable && copies.length){
-    toast(copies.length === 1 ? "Card deleted" : copies.length + " cards deleted", {label: "Undo", fn: ()=>{
-      for (const [id, d] of copies){ deleting.delete(id); creating.add(id); S.items.set(id, {...d, id}); put(store.set("items", id, d)); }
-      render();
-    }});
+  if (undoable && done.length){
+    toast(done.length === 1 ? "Card moved to trash" : done.length + " cards moved to trash", {label: "Undo", fn: ()=>restoreGroup(tg)});
   }
+  return tg;
 }
 function deleteBoardDeep(card, quiet){
   const bset = new Set([card.target]); let grew = true;
   while (grew){ grew = false; for (const b of S.boards.values()) if (!bset.has(b.id) && bset.has(b.parent)){ bset.add(b.id); grew = true; } }
   const itemIds = [...S.items.values()].filter(i => bset.has(i.board)).map(i => i.id);
-  deleteItems([card.id, ...itemIds], false);
-  for (const bid of bset){ S.boards.delete(bid); put(store.del("boards", bid)); }
-  render(); if (!quiet) toast("Board deleted");
+  const tg = uid(), now = Date.now();
+  deleteItems([card.id, ...itemIds], false, {tg, now});
+  for (const bid of bset){
+    const b = S.boards.get(bid); if (!b) continue;
+    S.trash.boards.set(bid, {...b, deleted: now, tg}); bdeleting.add(bid); S.boards.delete(bid);
+    put(store.update("boards", bid, {deleted: now, tg}));
+  }
+  render(); if (!quiet) toast("Board moved to trash", {label: "Undo", fn: ()=>restoreGroup(tg)});
+  return tg;
 }
 function renameBoard(bid){
   const b = S.boards.get(bid); if (!b) return;
@@ -3328,6 +3374,123 @@ function ibxUp(){
 }
 if ("serviceWorker" in navigator) window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 
+
+/* ---------- trash ---------- */
+function trashGroups(){
+  const g = new Map();
+  const grp = k => g.get(k) || (g.set(k, {tg: k, items: [], boards: [], deleted: 0}), g.get(k));
+  for (const it of S.trash.items.values()){ const x = grp(it.tg || it.id); x.items.push(it); x.deleted = Math.max(x.deleted, it.deleted || 0); }
+  for (const b of S.trash.boards.values()){ const x = grp(b.tg || b.id); x.boards.push(b); x.deleted = Math.max(x.deleted, b.deleted || 0); }
+  return [...g.values()];
+}
+function restoreGroup(tg, opts = {}){
+  const items = [...S.trash.items.values()].filter(i => (i.tg || i.id) === tg);
+  const boards = [...S.trash.boards.values()].filter(b => (b.tg || b.id) === tg);
+  if (!items.length && !boards.length) return;
+  const ids = new Set(items.map(i => i.id)), bids = new Set(boards.map(b => b.id));
+  const liveBoard = id => id === HOME || id === INBOX || S.boards.has(id) || bids.has(id);
+  let y = boardBottom(HOME) + 30, relocated = false;
+  for (const b of boards){
+    const patch = {deleted: null, tg: null};
+    if (!liveBoard(b.parent || HOME)){ patch.parent = HOME; relocated = true; }
+    const nb = {...b, ...patch}; delete nb.deleted; delete nb.tg;
+    S.trash.boards.delete(b.id); bdeleting.delete(b.id); brestoring.add(b.id); S.boards.set(b.id, nb);
+    put(store.update("boards", b.id, patch));
+  }
+  for (const it of items){
+    const patch = {deleted: null, tg: null};
+    if (!liveBoard(it.board)){ Object.assign(patch, {board: HOME, col: null, x: 24, y}); y += 170; relocated = true; }
+    else if (it.col && !ids.has(it.col) && !S.items.has(it.col)) patch.col = null;
+    const ni = {...it, ...patch}; delete ni.deleted; delete ni.tg;
+    S.trash.items.delete(it.id); deleting.delete(it.id); restoring.add(it.id); S.items.set(it.id, ni);
+    put(store.update("items", it.id, patch));
+  }
+  render();
+  if (!opts.quiet){
+    const first = items.find(i => i.type !== "column" || true), home = first && (S.items.get(first.id)?.board);
+    toast(relocated ? "Restored to Home, since its board is gone." : "Restored.", home && home !== S.cur ? {label: "Open", fn: ()=>go(home)} : null);
+  }
+}
+/* Permanent deletion: the records go, and so do uploaded files that nothing else uses any more. */
+async function purgeGroups(tgs, sweep){
+  const items = [...S.trash.items.values()].filter(i => tgs.has(i.tg || i.id));
+  const boards = [...S.trash.boards.values()].filter(b => tgs.has(b.tg || b.id));
+  for (const it of items){ S.trash.items.delete(it.id); purging.add(it.id); put(store.del("items", it.id)); }
+  for (const b of boards){ S.trash.boards.delete(b.id); bpurging.add(b.id); put(store.del("boards", b.id)); }
+  render();
+  try { await removeUnusedFiles(new Set(items.map(i => i.asset).filter(Boolean)), sweep); } catch(e){ console.warn("file cleanup", e); }
+}
+async function removeUnusedFiles(cands, sweep){
+  if (!assets || !assets.remove || !store || store.mode !== "cloud") return 0;
+  for (let i = 0; i < 40 && !S.tplReady; i++) await new Promise(r => setTimeout(r, 250));   /* templates may reference files too */
+  if (!S.tplReady) return 0;
+  const all = [...S.items.values(), ...S.trash.items.values()];
+  const used = new Set(all.map(i => i.asset).filter(Boolean)), urls = all.map(i => i.url || "").join("\n"), tpl = JSON.stringify(S.tpls || []);
+  let ids = [...cands];
+  if (sweep && assets.list){ const cut = Date.now() - 2 * 864e5; for (const u of await assets.list()) if (u.created && u.created < cut) ids.push(u.id); }
+  ids = [...new Set(ids)].filter(id => !used.has(id) && !urls.includes(id) && !tpl.includes(id));
+  for (const id of ids){ try { await assets.remove(id); } catch(e){ console.warn("couldn't remove file", id, e); } }
+  return ids.length;
+}
+let trashCheckedAt = 0, trashDraw = null;
+function maybeAutoPurge(){
+  if (!store || store.mode !== "cloud" || !(S.ready.b && S.ready.i) || Date.now() - trashCheckedAt < 6 * 3600e3) return;
+  trashCheckedAt = Date.now();
+  const cut = Date.now() - TRASH_DAYS * 864e5;
+  const old = new Set(trashGroups().filter(g => g.deleted && g.deleted < cut).map(g => g.tg));
+  if (old.size) purgeGroups(old, true);
+}
+function trashAgo(ts){ const d = Math.floor((Date.now() - ts) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : d + " days ago"; }
+function trashLabel(g){
+  const head = g.items.find(i => i.type === "board") || g.items.slice().sort((a, b) => (a.order || 0) - (b.order || 0))[0];
+  const rest = g.items.length - (head ? 1 : 0);
+  if (head && head.type === "board"){
+    const b = g.boards.find(x => x.id === head.target);
+    return {title: "Board: " + ((b && b.name) || "Untitled board"), sub: rest ? rest + (rest === 1 ? " card" : " cards") + " inside" : "Empty board", item: null};
+  }
+  if (!head) return {title: g.boards.length ? "Board" : "Item", sub: "", item: null};
+  const nm = {note: plainText(head.html), todo: head.title || "To-do list", column: head.title || "Column", table: head.title || "Table", link: head.title || head.url || "Link", swatch: head.title || head.hex || "Color", image: head.caption || "Photo", file: head.name || "File"}[head.type] || head.type;
+  const one = g.items.length === 1;
+  return {title: (one ? "" : g.items.length + " cards · ") + (nm || "Empty " + head.type).replace(/\s+/g, " ").slice(0, 80), sub: one ? head.type[0].toUpperCase() + head.type.slice(1) : "", item: head.type === "image" && head.url ? head : null};
+}
+function openTrash(){
+  if (document.querySelector(".trash-ov")) return;
+  closePrefs(); closeMenu();
+  const ov = h("div", "overlay trash-ov"), dl = h("div", "dialog trash"); dl.setAttribute("role", "dialog"); dl.setAttribute("aria-label", "Trash");
+  const head = h("div", "tr-head"), empty = h("button", "btn ghost danger-t", "Empty trash"); empty.type = "button";
+  head.append(h("h2", "", "Trash"), empty);
+  const note = h("p", "", "Deleted cards, notes and boards stay here for " + TRASH_DAYS + " days, then they and their uploaded files are removed for good.");
+  const list = h("div", "tr-list");
+  const row = h("div", "row"), closeB = h("button", "btn", "Done"); row.append(closeB);
+  dl.append(head, note, list, row); ov.append(dl); document.body.append(ov);
+  const close = () => { trashDraw = null; ov.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape" && !document.querySelector(".overlay:not(.trash-ov)")){ e.preventDefault(); close(); } };
+  document.addEventListener("keydown", key, true);
+  const draw = () => {
+    const gs = trashGroups().sort((a, b) => b.deleted - a.deleted);
+    empty.disabled = !gs.length; list.textContent = "";
+    if (!gs.length){ list.append(h("div", "tr-empty", "The trash is empty.")); return; }
+    for (const g of gs){
+      const lb = trashLabel(g), r = h("div", "tr-row"), th = h("div", "tr-th");
+      if (lb.item){ const im = document.createElement("img"); im.src = lb.item.url; im.alt = ""; im.loading = "lazy"; th.append(im); } else th.textContent = lb.title.startsWith("Board") ? "▦" : "▤";
+      const tx = h("div", "tr-tx"), left = Math.max(0, Math.ceil((g.deleted + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+      tx.append(h("b", "", lb.title), h("small", "", (lb.sub ? lb.sub + " · " : "") + "Deleted " + trashAgo(g.deleted) + " · " + left + (left === 1 ? " day" : " days") + " left"));
+      const act = h("div", "tr-act"), rs = h("button", "btn ghost sm", "Restore"), del = h("button", "btn ghost sm danger-t", "Delete forever");
+      rs.type = del.type = "button";
+      rs.addEventListener("click", ()=>restoreGroup(g.tg));
+      del.addEventListener("click", ()=>modal({title: "Delete forever?", text: "“" + lb.title + "” and its uploaded files will be permanently deleted. This can't be undone.", ok: "Delete forever", danger: true, onOk: ()=>purgeGroups(new Set([g.tg]), false)}));
+      act.append(rs, del); r.append(th, tx, act); list.append(r);
+    }
+  };
+  trashDraw = draw; draw();
+  empty.addEventListener("click", ()=>{
+    const n = trashGroups().length; if (!n) return;
+    modal({title: "Empty the trash?", text: "This permanently deletes " + n + (n === 1 ? " item" : " items") + " and their uploaded files. This can't be undone.", ok: "Empty trash", danger: true,
+      onOk: ()=>purgeGroups(new Set(trashGroups().map(g => g.tg)), true)});
+  });
+  closeB.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
+  closeB.focus();
+}
 /* ---------- templates ---------- */
 const FIELDS = {file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
 const specW = s => s.t === "column" ? 300 : (s.w || DEFW[s.t] || 260);
@@ -3628,7 +3791,7 @@ function applyTemplate(tpl, bid){
   if (!cards.length) return made;
   if (bid === S.cur){
     toast("Added “" + tpl.name + "”", {label: "Undo", fn: ()=>{
-      deleteItems(made.items, false);
+      deleteItems(made.items, false, {hard: true});
       for (const b of made.boards){ S.boards.delete(b); put(store.del("boards", b)); }
       render();
     }});
