@@ -148,10 +148,10 @@ body.ibx-open .zoom{right:346px}
 .todo-act button.set{position:relative;color:var(--accent)}.todo-act button.set.over{color:#C0392B}.todo-act button.set.done{opacity:.5}
 .todo-act button.set .dc-t{position:absolute;right:0;top:100%;margin:3px 0 0;max-width:none;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 11px/1.2 inherit;font-family:inherit;box-shadow:var(--shadow);z-index:6;pointer-events:none;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease}
 .todo-act button.set:hover .dc-t,.todo-act button.set:focus-visible .dc-t{opacity:1;transform:none}
-.dc-i svg{width:12px;height:12px;display:block}.dc-i{display:grid;color:var(--accent)}.due-chip.over .dc-i{color:#fff}
+.dc-i svg{width:16px;height:16px;display:block}.dc-i{display:grid;color:var(--accent)}.due-chip.over .dc-i{color:#fff}
 .dc-i{line-height:1}.dc-t{display:inline-block;max-width:0;opacity:0;overflow:hidden;vertical-align:bottom;white-space:nowrap;transition:max-width .22s ease,opacity .18s ease,margin .22s ease}
 .due-chip:hover .dc-t,.due-chip:focus-visible .dc-t,.todo-due:hover .dc-t,.todo-due:focus-visible .dc-t{max-width:170px;opacity:1;margin-left:5px}
-.due-chip:not(:hover){padding:3px 5px}.todo-due{margin-top:4px;position:relative}
+.due-chip{padding:4px 7px}.due-chip:not(:hover){padding:4px 6px}.todo-due{margin-top:4px;position:relative}
 .todo-due .dc-t{position:absolute;right:0;top:100%;margin:3px 0 0;max-width:none;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);box-shadow:var(--shadow);z-index:6;pointer-events:none;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease}
 .todo-due:hover .dc-t,.todo-due:focus-visible .dc-t{margin-left:0;transform:none}
 .todo-due.over .dc-t{color:#C0392B}
@@ -1289,7 +1289,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "d5bd6f7036";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "44b28f17f8";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1555,7 +1555,7 @@ const BUILD = {
         const act = h("div", "todo-act" + (x.due ? " has-due" : ""));
         const bellB = h("button", "td-due-btn"); bellB.type = "button"; bellB.title = x.due ? "Change due date / reminder" : "Set due date / reminder"; bellB.setAttribute("aria-label", bellB.title);
         bellB.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2c-2.2 0-3.6 1.7-3.6 3.8v2.2L3 10.6h10l-1.4-2.4V6c0-2.1-1.4-3.8-3.6-3.8zM6.6 12.5a1.5 1.5 0 0 0 2.8 0"/></svg>';
-        if (x.due){ bellB.classList.add("set", x.d ? "done" : dueState(x.due)); bellB.title = "Due " + fmtDue(x.due) + ". Click to change."; bellB.setAttribute("aria-label", bellB.title); bellB.append(h("span", "dc-t", fmtDue(x.due))); }
+        if (x.due){ bellB.classList.add("set", x.d ? "done" : dueState(x.due)); bellB.removeAttribute("title"); bellB.setAttribute("aria-label", "Due " + fmtDue(x.due) + ". Click to change."); bellB.append(h("span", "dc-t", fmtDue(x.due))); }
         bellB.addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault(); });
         bellB.addEventListener("click", ev => { ev.stopPropagation(); openDue(it.id, i); });
         const grip = h("button", "td-grip"); grip.type = "button"; grip.title = "Drag to reorder"; grip.setAttribute("aria-label", "Drag to reorder");
@@ -3695,7 +3695,7 @@ function dueChip(el, it){
   c.className = "due-chip " + st;
   if (!c.firstChild) { const ic = h("span", "dc-i"); ic.innerHTML = BELL_SVG; c.append(ic, h("span", "dc-t")); }
   c.lastChild.textContent = fmtDue(it.due);
-  c.title = "Due " + new Date(it.due).toLocaleString() + ". Click to change.";
+  c.setAttribute("aria-label", "Due " + new Date(it.due).toLocaleString() + ". Click to change.");
 }
 setInterval(() => { for (const [id, el] of els){ const it = S.items.get(id); if (it && it.due) dueChip(el, it); } updateRemBadge(); }, 60000);
 
