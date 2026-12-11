@@ -105,7 +105,7 @@ A board card's ⋯ menu has **Duplicate board** (copies the board, everything in
 
 ## Doc cards (long-form writing)
 
-**Doc** (or press `D`) adds a card that looks like a small sheet of paper: the title and the start of the text, with the word count underneath. Double-click it (or tap it on a phone, or press Enter when it's selected) to open the editor in a popup. The expand button makes it full screen; Esc closes it. Everything saves as you type.
+**Doc** (or press `D`) adds a card that looks like a small sheet of paper: the title and the start of the text, with the word count underneath. Drag the corner to make it wider or taller. Double-click it (or tap it on a phone, or press Enter when it's selected) to open the editor in a popup. The expand button makes it full screen; Esc closes it. Everything saves as you type.
 
 - **Formatting:** the toolbar has block styles, bold, italic, underline, strikethrough, highlight, links, lists, checklists, quotes and dividers. Press `/` on an empty line for the block menu, or use Markdown shortcuts: `# `, `## `, `### `, `- `, `1. `, `[] `, `> ` and `---` then Enter. Ctrl/Cmd+K adds a link; Ctrl/Cmd+Z and Shift+Z undo and redo inside the doc.
 - **Script blocks:** Scene heading, Action, Character, Dialogue, Parenthetical and Transition live in the `/` menu and the block dropdown. Typing `INT. ` or `EXT. ` at the start of a line makes a scene heading. Enter moves on to the logical next block (character → dialogue → character), and Tab cycles the current block's type.

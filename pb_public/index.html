@@ -306,7 +306,7 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .dx .sc-dial{padding:0 14% 0 17%}
 .dx .sc-trans{text-transform:uppercase;text-align:right}
 .dx .sc-char+.sc-dial,.dx .sc-paren+.sc-dial{margin-top:0}
-.doc-paper{--pp:color-mix(in srgb,var(--card) 80%,var(--bg));container-type:inline-size;position:relative;aspect-ratio:1/1.22;overflow:hidden;background:var(--pp);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.t-doc .resize{cursor:nwse-resize}.doc-paper{--pp:color-mix(in srgb,var(--card) 80%,var(--bg));container-type:inline-size;position:relative;aspect-ratio:1/1.22;overflow:hidden;background:var(--pp);border:1px solid var(--line);border-radius:4px;cursor:pointer}
 .doc-paper::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(to bottom,transparent,var(--pp));pointer-events:none}
 .doc-prev{padding:7cqw 8cqw;font-size:4.3cqw;line-height:1.45;color:var(--ink);pointer-events:none}
 .doc-title{font:700 1.45em/1.2 var(--display);margin:0 0 .55em;letter-spacing:-.01em}.doc-title.empty{color:var(--muted);font-weight:600}
@@ -1353,7 +1353,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "604602d8f6";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "7e84b3792e";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1502,7 +1502,7 @@ function upsert(it, counts){
   let color = it.color || "";
   let extra = "";
   if (it.type === "board"){ const b = S.boards.get(it.target); color = b?.color || ""; extra = (b?.name || "") + "|" + (counts.get(it.target) || 0); }
-  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id), it.due, it.remind]);
+  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id), it.due, it.remind, it.type === "doc" ? it.h : 0]);
   el.dataset.color = color;
   if (el._sig !== sig && !el.contains(document.activeElement)){ build(el, it); el._sig = sig; }
   dueChip(el, it);
@@ -2331,7 +2331,7 @@ canvas.addEventListener("pointerdown", e => {
   if (e.target.classList.contains("resize")){
     const el = e.target.closest(".card"); e.preventDefault();
     select(el.dataset.id);
-    rsz = {id: el.dataset.id, el, sx: e.clientX, w0: el.offsetWidth};
+    rsz = {id: el.dataset.id, el, sx: e.clientX, sy: e.clientY, w0: el.offsetWidth, doc: el.classList.contains("t-doc"), pp: el.querySelector(".doc-paper")}; if (rsz.pp) rsz.h0 = rsz.pp.offsetHeight;
     document.body.classList.add("moving");
     canvas.setPointerCapture(e.pointerId); return;
   }
@@ -2393,7 +2393,9 @@ canvas.addEventListener("pointermove", e => {
   if (rsz){
     let w = Math.max(MINW, Math.round(rsz.w0 + (e.clientX - rsz.sx) / ZOOM));
     if (prefs.snap && !e.altKey){ const L = rsz.el.offsetLeft, g = prefs.grid; w = Math.max(MINW, Math.round((L + w) / g) * g - L); }
-    rsz.el.style.width = w + "px"; rsz.w = w; return;
+    rsz.el.style.width = w + "px"; rsz.w = w;
+    if (rsz.pp){ const hh = Math.max(120, Math.round(rsz.h0 + (e.clientY - rsz.sy) / ZOOM)); rsz.pp.style.aspectRatio = "auto"; rsz.pp.style.height = hh + "px"; rsz.h = hh; }
+    return;
   }
   if (!drag) return;
   if (!drag.started){
@@ -2419,7 +2421,7 @@ function endPointer(e){
   }
   if (pan){ pan = null; canvas.classList.remove("panning"); return; }
   if (marq){ if (marq.el) marq.el.remove(); marq = null; return; }
-  if (rsz){ if (rsz.w) save(rsz.id, {w: rsz.w}, 0); const re = rsz.el; rsz = null; sizeCanvas(); settleOverlaps([re]); return; }
+  if (rsz){ if (rsz.w) save(rsz.id, rsz.h ? {w: rsz.w, h: rsz.h} : {w: rsz.w}, 0); const re = rsz.el; rsz = null; sizeCanvas(); settleOverlaps([re]); return; }
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.started){
@@ -3150,7 +3152,7 @@ function estH(it){
   if (it.type === "column") return 90 + [...S.items.values()].filter(k => k.col === it.id).reduce((a, k) => a + estH(k) + 8, 0);
   if (it.type === "image") return 220; if (it.type === "file") return 150; if (it.type === "table") return 40 + 32 * ((it.rows || []).length || 3);
   if (it.type === "todo") return 70 + 32 * ((it.todos || []).length || 1);
-  if (it.type === "doc") return Math.round(((it.w || 250) - 20) * 1.22) + 40;
+  if (it.type === "doc") return (it.h || Math.round(((it.w || 250) - 20) * 1.22)) + 40;
   if (it.type === "note") return 56 + 24 * Math.ceil(((it.html || "").replace(/<[^>]+>/g, "").length || 1) / 30);
   return 110;
 }
@@ -3998,7 +4000,7 @@ async function runPrint(bid, name, mode){
   setTimeout(() => { if ($("#print-root") === root && !matchMedia("print").matches && document.body.classList.contains("printing")) done(); }, 60000);
 }
 /* ---------- templates ---------- */
-const FIELDS = {doc: ["title", "html"], file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
+const FIELDS = {doc: ["title", "html", "h"], file: ["url", "asset", "name", "size", "mime", "hint"], note: ["html"], todo: ["title", "todos"], column: ["title"], table: ["title", "rows", "widths", "wrap"], link: ["url", "title"], image: ["url", "asset", "caption"], swatch: ["hex", "title"], board: []};
 const specW = s => s.t === "column" ? 300 : (s.w || DEFW[s.t] || 260);
 /* Rough height of a card spec, used to lay templates out and draw their previews. */
 function estH(s, w, inCol){
@@ -4018,7 +4020,7 @@ function estH(s, w, inCol){
     return hh;
   };
   switch (s.t){
-    case "doc": return Math.round((w - 20) * 1.22) + 40;
+    case "doc": return (s.h || Math.round((w - 20) * 1.22)) + 40;
     case "note": return 30 + textH(s.html);
     case "todo": return 30 + 31 + (s.todos || []).length * 27 + 8;
     case "table": return 30 + 28 + (s.rows || []).length * 32 + 38;
@@ -4708,6 +4710,7 @@ BUILD.doc = function(el, it){
   const paper = h("div", "doc-paper"), prev = h("div", "doc-prev");
   const ttl = h("div", "doc-title" + (it.title ? "" : " empty"), it.title || "Untitled");
   const body = h("div", "doc-body dx"); body.innerHTML = cleanDoc(it.html || "");
+  if (it.h){ paper.style.aspectRatio = "auto"; paper.style.height = it.h + "px"; }
   prev.append(ttl, body); paper.append(prev);
   const words = docWords(it.html);
   const foot = h("div", "doc-foot"); const ic = h("span"); ic.innerHTML = DOC_ICON;
@@ -5116,6 +5119,12 @@ async function printDoc(it){
   setTimeout(() => { if ($("#print-root") === root && !matchMedia("print").matches && document.body.classList.contains("printing")) done(); }, 60000);
 }
 
+/* double-click a doc card to open it (the board captures the pointer, so the card never sees the dblclick itself) */
+document.addEventListener("dblclick", e => {
+  if (document.querySelector(".overlay")) return;
+  const c = document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest && n.closest(".card.t-doc")).find(Boolean);
+  if (c && c.querySelector(".doc-paper") && document.elementsFromPoint(e.clientX, e.clientY).some(n => n.classList && n.classList.contains("doc-paper") && c.contains(n))){ e.preventDefault(); openDoc(c.dataset.id); }
+});
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", e => {
   const t = e.target;
