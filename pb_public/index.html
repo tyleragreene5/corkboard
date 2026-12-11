@@ -404,6 +404,14 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 .tbl td{border:1px solid var(--line);padding:5px 7px;vertical-align:top;min-width:40px}
 .tbl tr:first-child td{font-weight:600;background:color-mix(in srgb,var(--line) 45%,transparent)}
 .tbl-wrap{overflow-x:auto;position:relative}
+.tbl-box{position:relative;margin:13px 0 0 13px}
+.tbl-h{position:absolute;z-index:3;border:0;padding:0;border-radius:4px;background:color-mix(in srgb,var(--muted) 35%,transparent);cursor:grab;opacity:0;transition:opacity .12s;touch-action:none}
+.tbl-h.r{left:-12px;width:9px}.tbl-h.c{top:-12px;height:9px}
+.card:hover .tbl-h,.tbl-h.on,.tbl-wrap:focus-within .tbl-h{opacity:1}
+@media (hover:none){.tbl-h{opacity:.8}.tbl-h.r{left:-13px;width:11px}.tbl-h.c{top:-13px;height:11px}}
+.tbl-h:hover,.tbl-h.on{background:var(--accent)}
+.tbl td.tsel{background:color-mix(in srgb,var(--accent) 18%,transparent)!important}
+.tbl-ind{position:absolute;z-index:4;background:var(--accent);pointer-events:none;border-radius:2px}.tbl-ind.r{left:-13px;right:0;height:3px}.tbl-ind.c{top:-13px;bottom:0;width:3px}
 .tbl.fixed{table-layout:fixed}
 .tbl.cut td{white-space:nowrap}
 .tbl.cut td>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1361,7 +1369,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "9e1ee9fd34";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "e430e9ed24";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1744,8 +1752,10 @@ const BUILD = {
     const commit = (delay) => save(it.id, {rows: rows.map(r => ({c: [...r.c]}))}, delay);
     const saveWidths = () => save(it.id, {widths: widths ? widths.map(w => +w.toFixed(4)) : null}, 0);
     const wrap = h("div", "tbl-wrap"); const tools = h("div", "tbl-tools");
+    let tsel = null, roT = null;   /* the selected row or column: {k: "r" | "c", i} */
     const draw = () => {
-      wrap.textContent = "";
+      wrap.textContent = ""; if (roT){ roT.disconnect(); roT = null; }
+      const box = h("div", "tbl-box"); wrap.append(box);
       const t = h("table", "tbl" + (widths || cut ? " fixed" : "") + (cut ? " cut" : ""));
       const n = ncol();
       if (widths || cut){
@@ -1762,7 +1772,7 @@ const BUILD = {
         });
         t.append(tr);
       });
-      wrap.append(t);
+      box.append(t);
       // Drag the line between two columns to resize them; the table keeps its width.
       for (let i = 0; i < n - 1; i++){
         const rz = h("div", "col-rz"); rz.title = "Drag to resize columns";
@@ -1797,8 +1807,70 @@ const BUILD = {
           rz.addEventListener("pointermove", move); rz.addEventListener("pointerup", end); rz.addEventListener("pointercancel", end);
         });
         rz._place = place;
-        wrap.append(rz);
+        box.append(rz);
       }
+      // Row and column handles: click one to select that whole row or column (then move or delete it), or drag it to reorder.
+      const hs = [];
+      const markSel = () => { [...t.rows].forEach((tr, ri) => [...tr.cells].forEach((td, ci) => td.classList.toggle("tsel", !!tsel && (tsel.k === "r" ? tsel.i === ri : tsel.i === ci)))); hs.forEach(([x, k, i]) => x.classList.toggle("on", !!tsel && tsel.k === k && tsel.i === i)); };
+      const apply = fn => { fn(); tsel = null; commit(0); saveWidths(); draw(); };
+      const moveRow = (a, b2) => { if (b2 < 0 || b2 >= rows.length || a === b2) return; const [r0] = rows.splice(a, 1); rows.splice(b2, 0, r0); };
+      const moveCol = (a, b2) => { if (b2 < 0 || b2 >= ncol() || a === b2) return; rows.forEach(r => { const [v] = r.c.splice(a, 1); r.c.splice(b2, 0, v); }); if (widths){ const [w] = widths.splice(a, 1); widths.splice(b2, 0, w); } };
+      const addRowAt = i => rows.splice(i, 0, {c: Array(ncol()).fill("")});
+      const addColAt = i => { const n0 = ncol(); if (widths){ widths = widths.map(w => w * n0 / (n0 + 1)); widths.splice(i, 0, 1 / (n0 + 1)); } rows.forEach(r => r.c.splice(i, 0, "")); };
+      const delRow = i => { if (rows.length > 1) rows.splice(i, 1); };
+      const delCol = i => { if (ncol() <= 1) return; rows.forEach(r => r.c.splice(i, 1)); if (widths){ widths.splice(i, 1); const sum = widths.reduce((x, y) => x + y, 0); widths = widths.map(w => w / sum); } };
+      const openHandleMenu = (x, k, i) => {
+        closeMenu(); tsel = {k, i}; markSel();
+        const m = h("div", "menu"); m.setAttribute("role", "menu");
+        const it2 = (label, fn, cls, dis) => { const bt = h("button", "mi" + (cls ? " " + cls : ""), label); bt.setAttribute("role", "menuitem"); bt.disabled = !!dis; bt.addEventListener("click", () => { closeMenu(); apply(fn); }); m.append(bt); };
+        if (k === "r"){
+          it2("Insert row above", () => addRowAt(i)); it2("Insert row below", () => addRowAt(i + 1));
+          it2("Move row up", () => moveRow(i, i - 1), "", i === 0); it2("Move row down", () => moveRow(i, i + 1), "", i === rows.length - 1);
+          it2("Delete row", () => delRow(i), "danger", rows.length <= 1);
+        } else {
+          it2("Insert column left", () => addColAt(i)); it2("Insert column right", () => addColAt(i + 1));
+          it2("Move column left", () => moveCol(i, i - 1), "", i === 0); it2("Move column right", () => moveCol(i, i + 1), "", i === ncol() - 1);
+          it2("Delete column", () => delCol(i), "danger", ncol() <= 1);
+        }
+        document.body.append(m); menuEl = m; m._onClose = () => { tsel = null; if (t.isConnected) markSel(); };
+        const r = x.getBoundingClientRect();
+        m.style.left = Math.max(8, Math.min(k === "r" ? r.right + 6 : r.left, innerWidth - m.offsetWidth - 8)) + "px";
+        m.style.top = Math.max(8, Math.min(k === "r" ? r.top : r.bottom + 6, innerHeight - m.offsetHeight - 8)) + "px";
+      };
+      const mkHandle = (k, i) => {
+        const x = h("button", "tbl-h " + k); x.type = "button";
+        x.title = k === "r" ? "Click to select this row. Drag to move it." : "Click to select this column. Drag to move it.";
+        x.setAttribute("aria-label", k === "r" ? "Row " + (i + 1) + " options" : "Column " + (i + 1) + " options");
+        x.addEventListener("pointerdown", ev => {
+          if (ev.button !== 0) return;
+          ev.preventDefault(); ev.stopPropagation(); closeMenu();
+          let moved = false, to = i; const ind = h("div", "tbl-ind " + k);
+          const cuts = () => k === "r" ? [...t.rows].map(tr => tr.getBoundingClientRect()) : [...t.rows[0].cells].map(td => td.getBoundingClientRect());
+          const mv = e => {
+            if (!moved){ if (Math.abs(k === "r" ? e.clientY - ev.clientY : e.clientX - ev.clientX) < 5) return; moved = true; box.append(ind); document.body.classList.add("moving"); tsel = {k, i}; markSel(); }
+            const rs = cuts(); to = rs.filter(r => (k === "r" ? r.top + r.height / 2 : r.left + r.width / 2) < (k === "r" ? e.clientY : e.clientX)).length;
+            const br = box.getBoundingClientRect(), edge = to === 0 ? rs[0] : rs[to - 1];
+            if (k === "r") ind.style.top = ((to === 0 ? edge.top : edge.bottom) - br.top - 1) + "px"; else ind.style.left = ((to === 0 ? edge.left : edge.right) - br.left - 1) + "px";
+          };
+          const end = e => {
+            x.removeEventListener("pointermove", mv); x.removeEventListener("pointerup", end); x.removeEventListener("pointercancel", end);
+            ind.remove(); document.body.classList.remove("moving");
+            if (e.type !== "pointerup") { tsel = null; markSel(); return; }
+            if (moved){ const dest = to > i ? to - 1 : to; if (dest !== i) apply(() => k === "r" ? moveRow(i, dest) : moveCol(i, dest)); else { tsel = null; markSel(); } }
+            else openHandleMenu(x, k, i);
+          };
+          x.setPointerCapture(ev.pointerId); x.addEventListener("pointermove", mv); x.addEventListener("pointerup", end); x.addEventListener("pointercancel", end);
+        });
+        box.append(x); hs.push([x, k, i]);
+      };
+      rows.forEach((_, ri) => mkHandle("r", ri)); for (let ci = 0; ci < n; ci++) mkHandle("c", ci);
+      const placeH = () => hs.forEach(([x, k, i]) => {
+        if (k === "r"){ const tr = t.rows[i]; if (tr){ x.style.top = tr.offsetTop + "px"; x.style.height = tr.offsetHeight + "px"; } }
+        else { const td = t.rows[0] && t.rows[0].cells[i]; if (td){ x.style.left = td.offsetLeft + "px"; x.style.width = td.offsetWidth + "px"; } }
+      });
+      placeH(); roT = new ResizeObserver(placeH); roT.observe(t);
+      wrap.addEventListener("focusin", () => { if (tsel){ tsel = null; markSel(); } });
+      markSel();
       tools.textContent = "";
       const mk = (label, fn, dis) => { const x = h("button", "mini", label); x.disabled = !!dis; x.addEventListener("click", ()=>{ fn(); commit(0); saveWidths(); draw(); }); tools.append(x); };
       mk("+ Row", ()=>rows.push({c: Array(ncol()).fill("")}));
@@ -2963,7 +3035,7 @@ document.addEventListener("paste", e => {
 
 /* ---------- menu, delete, rename ---------- */
 let menuEl = null;
-function closeMenu(){ if (menuEl){ menuEl.remove(); menuEl = null; } }
+function closeMenu(){ if (menuEl){ const f = menuEl._onClose; menuEl.remove(); menuEl = null; if (f) f(); } }
 function openMenu(id, btn){
   closeMenu();
   const it = S.items.get(id); if (!it) return;

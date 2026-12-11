@@ -103,6 +103,10 @@ Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: addin
 
 A board card's ⋯ menu has **Duplicate board** (copies the board, everything inside it and any nested boards; uploaded files are shared, not copied twice) and **Print / save as PDF…**. Ctrl/Cmd+P, or Settings → "Print / PDF of this board…", does the same for the board you're on. Choose "Whole board on one page" or "Full size across pages", then pick a printer or "Save as PDF" in the browser's print window. Nothing extra is installed for this; it uses the browser's own print.
 
+## Tables: rows and columns
+
+Hover a table card and thin grey handles appear along the top (one per column) and left edge (one per row). Click a handle to select that whole row or column and get a menu: insert before or after, move, or delete. Drag a handle to move it; a line shows where it will land.
+
 ## Link previews
 
 When you add a link card, the server reads the page and fills in its title, site name, author and description, plus a thumbnail when the page offers one. YouTube, Vimeo, Spotify and SoundCloud links use the site's own preview service, so you get the video title and uploader. This happens in `pb_hooks/linkmeta.pb.js` (no extra install). It refuses addresses on your own network. Links you'd already added are filled in once, in the background, the first time the app opens after this update. A link card's ⋯ menu has **Refresh link info**; it only replaces the title if you haven't renamed it.
