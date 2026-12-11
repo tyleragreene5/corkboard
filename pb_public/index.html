@@ -121,7 +121,8 @@ button{font:inherit;color:inherit}
 <style>
 #viewport{grid-area:view;position:relative;overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:22px 22px;background-attachment:local}
 #stage{position:relative;overflow:hidden}
-#canvas{position:absolute;left:0;top:0;transform-origin:0 0;cursor:default}
+#canvas{position:absolute;left:0;top:0;transform-origin:0 0;cursor:default;touch-action:none}
+#viewport{touch-action:none}
 #canvas.space,#canvas.space .card{cursor:grab}
 #canvas.panning,#canvas.panning *{cursor:grabbing!important}
 .marquee{position:absolute;pointer-events:none;z-index:9997;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:2px}
@@ -2044,7 +2045,7 @@ function toolUp(e){
 }
 
 /* ---------- drag, resize, pan ---------- */
-let drag = null, rsz = null, pan = null, marq = null, spaceDown = false;
+let drag = null, rsz = null, pan = null, marq = null, spaceDown = false, tp = null, fling = 0;
 function canvasPoint(e){ const r = canvas.getBoundingClientRect(); return {x: (e.clientX - r.left) / ZOOM, y: (e.clientY - r.top) / ZOOM}; }
 function edgeScroll(e){
   const vr = vp.getBoundingClientRect(), edge = 40;
@@ -2071,6 +2072,7 @@ canvas.addEventListener("pointerdown", e => {
     canvas.setPointerCapture(e.pointerId); return;
   }
   closePrefs();
+  if (e.pointerType === "touch" && e.isPrimary && touchDown(e, card)) return;
   if (!card){
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     e.preventDefault();
@@ -2100,6 +2102,7 @@ canvas.addEventListener("pointerdown", e => {
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", e => {
+  if (tp && tp.pid === e.pointerId){ touchMove(e); return; }
   if (pan){ vp.scrollLeft = pan.sl - (e.clientX - pan.sx); vp.scrollTop = pan.st - (e.clientY - pan.sy); return; }
   if (marq){
     if (!marq.started){
@@ -2133,6 +2136,18 @@ canvas.addEventListener("pointermove", e => {
 let lastBoardClick = null;
 function endPointer(e){
   document.body.classList.remove("moving", "grabbing"); clearGuides();
+  if (tp){
+    const t = tp; clearTimeout(t.timer); tp = null;
+    if (t.mode === "pan"){ canvas.classList.remove("panning"); flingStart(t); return; }
+    if (e.type === "pointercancel") return;
+    /* a plain tap */
+    if (!t.card){ if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); select(null); return; }
+    if (!t.d.collapse) select(t.id);
+    if (t.ui) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== t.d.ed) ae.blur();
+    drag = t.d;
+  }
   if (pan){ pan = null; canvas.classList.remove("panning"); return; }
   if (marq){ if (marq.el) marq.el.remove(); marq = null; return; }
   if (rsz){ if (rsz.w) save(rsz.id, {w: rsz.w}, 0); const re = rsz.el; rsz = null; sizeCanvas(); settleOverlaps([re]); return; }
@@ -2157,6 +2172,61 @@ function endPointer(e){
   }
   finishDrag(d, e);
 }
+/* Touch: a drag on the board pans it. Press and hold a card for a moment, then drag, to move that card. */
+const HOLD_MS = 380, TAP_SLOP = 9;
+function touchDown(e, card){
+  if (e.target.closest(".resize,.td-grip,.col-rz,input[type=range]")) return false;      /* these have their own touch handling */
+  const ed = e.target.closest('[contenteditable="true"]');
+  if (ed && document.activeElement === ed) return false;                                 /* already typing here: native caret and selection */
+  cancelAnimationFrame(fling);
+  const ui = !!(card && e.target.closest("input,button,a,textarea,select,video,audio,.menu-btn"));
+  const multi = !!(card && S.sel.size > 1 && S.sel.has(card.dataset.id));
+  if (!ui) e.preventDefault();
+  tp = {pid: e.pointerId, card, id: card && card.dataset.id, ui, mode: "wait", sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY,
+        sl: vp.scrollLeft, st: vp.scrollTop, hist: [],
+        d: card && {id: card.dataset.id, el: card, sx: e.clientX, sy: e.clientY, started: false, ed,
+                    open: !!e.target.closest('[data-drag="open"]'), pick: !!e.target.closest(".img-empty:not(.busy)"), sw: !!e.target.closest(".sw-block"), collapse: multi}};
+  if (card) tp.timer = setTimeout(touchHold, HOLD_MS);
+  document.body.classList.add("moving");
+  return true;
+}
+function touchMove(e){
+  const t = tp; t.lx = e.clientX; t.ly = e.clientY;
+  if (t.mode === "wait"){
+    if (Math.hypot(e.clientX - t.sx, e.clientY - t.sy) < TAP_SLOP) return;
+    clearTimeout(t.timer); t.mode = "pan"; closeMenu();
+    canvas.classList.add("panning");
+    try { canvas.setPointerCapture(e.pointerId); } catch(_){}
+  }
+  vp.scrollLeft = t.sl - (e.clientX - t.sx); vp.scrollTop = t.st - (e.clientY - t.sy);
+  t.hist.push([performance.now(), e.clientX, e.clientY]); if (t.hist.length > 5) t.hist.shift();
+}
+function touchHold(){
+  const t = tp; if (!t || t.mode !== "wait" || !t.card || !t.card.isConnected) return;
+  if (!(S.sel.size > 1 && S.sel.has(t.id))) select(t.id);
+  const ae = document.activeElement; if (ae && ae !== document.body) ae.blur();
+  tp = null;
+  drag = {id: t.id, el: t.card, sx: t.lx, sy: t.ly, started: false, ed: null, open: false, pick: false, sw: false, collapse: false};
+  document.body.classList.add("moving");
+  try { canvas.setPointerCapture(t.pid); } catch(_){}
+  beginDrag({});
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch(_){}
+}
+function flingStart(t){
+  const hs = t.hist; if (hs.length < 2) return;
+  const a = hs[0], b = hs[hs.length - 1], dt = b[0] - a[0];
+  if (dt <= 0 || performance.now() - b[0] > 90) return;
+  let vx = -(b[1] - a[1]) / dt, vy = -(b[2] - a[2]) / dt, prev = performance.now();
+  if (Math.hypot(vx, vy) < .15) return;
+  const step = now => {
+    const d = Math.min(32, now - prev); prev = now;
+    vp.scrollLeft += vx * d; vp.scrollTop += vy * d;
+    const k = Math.exp(-d / 325); vx *= k; vy *= k;
+    if (Math.hypot(vx, vy) > .02) fling = requestAnimationFrame(step);
+  };
+  fling = requestAnimationFrame(step);
+}
+canvas.addEventListener("contextmenu", e => { if (tp || drag) e.preventDefault(); });
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
 
