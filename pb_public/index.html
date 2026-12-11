@@ -90,6 +90,7 @@ button{font:inherit;color:inherit}
   <div class="status" id="status" role="status">Connecting…</div>
   <button class="hbtn" id="undo-btn" disabled aria-label="Undo" title="Nothing to undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11H11" transform="translate(0 -3)"/></svg></button>
   <button class="hbtn" id="redo-btn" disabled aria-label="Redo" title="Nothing to redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M15 7l4.5 4.5L15 16"/><path d="M19 11.5h-8.5a5.5 5.5 0 0 0 0 11H13" transform="translate(0 -3)"/></svg></button>
+  <button class="hbtn" id="rem-btn" title="Reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span>Reminders</span><i class="ibadge" id="rem-badge" hidden></i></button>
   <button class="hbtn" id="inbox-btn" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13l2.5-7h13L21 13v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Inbox</span><i class="ibadge" id="inbox-badge" hidden></i></button>
   <button class="hbtn" id="cm-btn" hidden aria-expanded="false" title="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Comments</span><i class="cm-count" hidden></i></button>
   <button class="hbtn" id="print-btn" hidden aria-label="Print or save as PDF" title="Print or save this board as a PDF (Ctrl+P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg></button>
@@ -138,6 +139,14 @@ body.ibx-open .zoom{right:346px}
   #print-root .pv-stage{position:relative!important;pointer-events:none}
   #print-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.due-chip{position:absolute;left:8px;top:-10px;z-index:4;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;font:600 11px/1 inherit;font-family:inherit;padding:3px 7px;cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);touch-action:manipulation}
+.due-chip.today{color:var(--ink);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+.due-chip.over{color:#fff;background:#C0392B;border-color:#C0392B}
+.due-hint{font-size:13px;color:var(--muted);min-height:20px;margin:6px 0 0}.due-hint .btn{margin-left:6px}
+.dialog.rem{width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column}
+.rem-push{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px;font-size:13px;color:var(--muted)}.rem-push span{flex:1 1 220px}
+.rem-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:10px 6px 4px}.rem-h.over{color:#C0392B}
+.rem-row .tr-tx{flex:1}
 .pv-host{position:relative;overflow:hidden;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:22px 22px;border-radius:8px}
 .pv-stage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;user-select:none}
 .pv-stage .card{cursor:default;touch-action:auto}
@@ -198,7 +207,7 @@ body.ibx-open .zoom{right:346px}
 .tool-ghost svg{width:22px;height:22px;color:var(--ink)}
 .tool-ghost.off{opacity:.45}
 .tool-ghost.into{width:200px!important;height:44px!important}
-@media (max-width:600px){body{grid-template-columns:1fr;grid-template-rows:40px 1fr 46px;grid-template-areas:"top" "view" "tools"}.top{gap:8px;padding:0 8px}.hbtn{padding:3px 7px}.hbtn svg{width:16px;height:16px}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:0 4px;gap:0;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tools hr{display:none}.tool{flex:0 0 54px;width:54px;gap:0;padding:3px 0 2px;font-size:10px}.tool svg{width:20px;height:20px}.brand span,.brand{font-size:0;gap:0}.brand svg{width:20px;height:20px}}
+@media (max-width:600px){body{grid-template-columns:1fr;grid-template-rows:40px 1fr 46px;grid-template-areas:"top" "view" "tools"}.top{gap:5px;padding:0 6px}.hbtn{padding:3px 5px}.hbtn svg{width:16px;height:16px}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:0 4px;gap:0;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tools hr{display:none}.tool{flex:0 0 54px;width:54px;gap:0;padding:3px 0 2px;font-size:10px}.tool svg{width:20px;height:20px}.brand span,.brand{font-size:0;gap:0}.brand svg{width:20px;height:20px}}
 </style>
 <aside class="tools" aria-label="Add to board">
   <button class="tool" id="qn-tool" title="Quick note: jot something down and sort it later (goes to your Inbox)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>Quick note</button>
@@ -1264,7 +1273,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "c49e8c4568";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "139c01e415";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1346,7 +1355,7 @@ $("#cm-btn").addEventListener("click", ()=>cmTogglePanel());
 $("#cm-tool").addEventListener("click", ()=>cmSetMode(!CM.mode));
 function render(){
   { const sb = $("#save-tpl"); if (sb){ const has = S.cur !== INBOX && [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; const pb = $("#print-btn"); if (pb) pb.hidden = !has; } }
-  histSoon(); try { renderInner(); updateInboxBadge(); syncInboxPanel(); if (trashDraw) trashDraw(); maybeAutoPurge(); }
+  histSoon(); try { renderInner(); updateInboxBadge(); updateRemBadge(); if (remDraw) remDraw(); syncInboxPanel(); if (trashDraw) trashDraw(); maybeAutoPurge(); }
   catch(e){ console.error(e); $("#loading").hidden = true; toast("Something went wrong drawing this board (" + e.message + "). Reload to try again."); }
 }
 function renderInner(){
@@ -1413,9 +1422,10 @@ function upsert(it, counts){
   let color = it.color || "";
   let extra = "";
   if (it.type === "board"){ const b = S.boards.get(it.target); color = b?.color || ""; extra = (b?.name || "") + "|" + (counts.get(it.target) || 0); }
-  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id)]);
+  const sig = JSON.stringify([it.html, it.title, it.todos, it.url, it.asset, it.rows, it.widths, it.wrap, it.caption, it.hex, it.name, it.size, it.mime, it.hint, extra, uploading.has(it.id), it.due, it.remind]);
   el.dataset.color = color;
   if (el._sig !== sig && !el.contains(document.activeElement)){ build(el, it); el._sig = sig; }
+  dueChip(el, it);
 }
 
 /* ---------- card builders ---------- */
@@ -2885,6 +2895,7 @@ function openMenu(id, btn){
     item((cutNow ? "   " : "✓ ") + "Wrap text", ()=>{ save(id, {wrap: true}, 0); render(); });
     item((cutNow ? "✓ " : "   ") + "Cut off text", ()=>{ save(id, {wrap: false}, 0); render(); });
   }
+  item(it.due ? "Change due date / reminder…" : "Set due date / reminder…", ()=>openDue(id));
   if (["note","todo","table","link","image","swatch","file"].includes(it.type)) item("Duplicate", ()=>duplicate(id));
   item(it.type === "board" ? "Delete board…" : "Delete", ()=>removeItem(id), "danger");
   document.body.append(m); menuEl = m;
@@ -3632,6 +3643,165 @@ function openTrash(){
   closeB.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
   closeB.focus();
 }
+/* ---------- due dates, reminders and notifications ---------- */
+const REMIND_OPTS = [[-1, "No reminder"], [0, "At the time"], [5 * 6e4, "5 minutes before"], [15 * 6e4, "15 minutes before"], [36e5, "1 hour before"], [864e5, "1 day before"]];
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+function fmtDue(ms){
+  const d = new Date(ms), now = new Date(), diff = Math.round((dayStart(d) - dayStart(now)) / 864e5);
+  const t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  if (diff === 0) return "Today " + t; if (diff === 1) return "Tomorrow " + t; if (diff === -1) return "Yesterday " + t;
+  return d.toLocaleDateString([], {month: "short", day: "numeric", ...(d.getFullYear() !== now.getFullYear() ? {year: "numeric"} : {})}) + ", " + t;
+}
+function dueState(ms){ const now = Date.now(); if (ms < now) return "over"; const e = new Date(); e.setHours(23, 59, 59, 999); return ms <= e.getTime() ? "today" : "later"; }
+function cardText(it){
+  const strip = html => String(html || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  if (it.type === "board"){ const b = S.boards.get(it.target); return "Board: " + ((b && b.name) || "Untitled board"); }
+  const t = it.title || it.name || strip(it.html) || it.caption || "";
+  return t ? t.slice(0, 90) : {todo: "To-do list", table: "Table", link: "Link", image: "Photo", file: "File", column: "Column", note: "Note", swatch: "Color"}[it.type] || "Card";
+}
+function dueChip(el, it){
+  let c = el.querySelector(":scope > .due-chip");
+  if (!it.due){ if (c) c.remove(); return; }
+  if (!c){
+    c = h("button", "due-chip"); c.type = "button";
+    c.addEventListener("pointerdown", e => e.stopPropagation());
+    c.addEventListener("click", e => { e.stopPropagation(); openDue(el.dataset.id); });
+    el.append(c);
+  }
+  const st = dueState(it.due);
+  c.className = "due-chip " + st; c.textContent = "⏰ " + fmtDue(it.due);
+  c.title = "Due " + new Date(it.due).toLocaleString() + ". Click to change.";
+}
+setInterval(() => { for (const [id, el] of els){ const it = S.items.get(id); if (it && it.due) dueChip(el, it); } updateRemBadge(); }, 60000);
+
+function localInput(ms){ const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); }
+function openDue(id){
+  const it = S.items.get(id); if (!it) return;
+  const ov = h("div", "overlay"), dl = h("div", "dialog"); dl.setAttribute("role", "dialog"); dl.setAttribute("aria-label", "Due date and reminder");
+  const tm = new Date(); tm.setDate(tm.getDate() + 1); tm.setHours(9, 0, 0, 0);
+  const inp = document.createElement("input"); inp.type = "datetime-local"; inp.value = localInput(it.due || tm.getTime());
+  const sel = document.createElement("select");
+  for (const [v, l] of REMIND_OPTS){ const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); }
+  sel.value = String(it.due ? (typeof it.remind === "number" ? it.remind : -1) : 0);
+  const lab = (t, el) => { const l = h("label", "dlg-lbl", t); l.style.display = "block"; return [l, el]; };
+  dl.append(h("h2", "", "Due date & reminder"), h("p", "", "“" + cardText(it) + "”"), ...lab("Due", inp), ...lab("Remind me", sel));
+  const hint = h("p", "due-hint"); dl.append(hint);
+  const refreshHint = async () => {
+    hint.textContent = ""; if (sel.value === "-1") return;
+    const st = await pushStatus();
+    if (st.on) { hint.textContent = "You'll get a notification on this device."; return; }
+    hint.textContent = st.supported ? "Notifications are off on this device. " : "";
+    if (st.supported){ const b = h("button", "btn ghost sm", "Turn on"); b.type = "button"; b.addEventListener("click", async () => { try { await enablePush(); toast("Notifications are on for this device."); } catch(e){ toast(e.message || "Couldn't turn on notifications."); } refreshHint(); }); hint.append(b); }
+    else hint.textContent = "This browser can't show push notifications, but the reminder will still appear in the Reminders list.";
+  };
+  sel.addEventListener("change", refreshHint); refreshHint();
+  const row = h("div", "row"), cancel = h("button", "btn ghost", "Cancel"), ok = h("button", "btn", "Save"); cancel.type = ok.type = "button";
+  if (it.due){ const clr = h("button", "btn ghost danger-t", "Remove"); clr.type = "button"; clr.style.marginRight = "auto"; clr.addEventListener("click", () => { close(); save(id, {due: null, remind: null}, 0); render(); }); row.append(clr); }
+  row.append(cancel, ok); dl.append(row); ov.append(dl); document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape"){ e.preventDefault(); close(); } else if (e.key === "Enter" && e.target.tagName !== "SELECT"){ e.preventDefault(); done(); } };
+  const done = () => {
+    const ms = new Date(inp.value).getTime(); if (!isFinite(ms)){ toast("Pick a date and time."); return; }
+    const r = Number(sel.value); close(); save(id, {due: ms, remind: r < 0 ? null : r}, 0); render();
+    toast("Due " + fmtDue(ms));
+  };
+  document.addEventListener("keydown", key, true);
+  cancel.addEventListener("click", close); ok.addEventListener("click", done); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
+  inp.focus();
+}
+
+/* push subscription for this device */
+const pushOK = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!window.CORKBOARD_PB && window.isSecureContext;
+const u8 = b64 => { const p = "=".repeat((4 - b64.length % 4) % 4), r = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushStatus(){
+  if (!pushOK()) return {supported: false, on: false, perm: "unsupported"};
+  let sub = null;
+  try { const reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); } catch(e){}
+  return {supported: true, perm: Notification.permission, on: !!sub && Notification.permission === "granted", sub};
+}
+async function enablePush(){
+  const pb = window.CORKBOARD_PB;
+  if (!pushOK()) throw new Error("This browser can't do push notifications here.");
+  if (Notification.permission === "denied") throw new Error("Notifications are blocked for this site. Allow them in the browser's site settings, then try again.");
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") throw new Error("Notifications weren't allowed.");
+  let j; try { j = await (await fetch("/api/corkboard/push-key")).json(); } catch(e){ j = {}; }
+  if (!j.key) throw new Error(j.error || "The server isn't set up for notifications yet. Run Update Corkboard on the server.");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub){ const cur = sub.options && sub.options.applicationServerKey; if (cur && btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== j.key){ await sub.unsubscribe(); sub = null; } }
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(j.key)});
+  const k = sub.toJSON(), rec = {owner: pb.authStore.record.id, endpoint: k.endpoint, p256dh: k.keys.p256dh, auth: k.keys.auth, ua: navigator.userAgent.slice(0, 280)};
+  try { const ex = await pb.collection("push_subs").getFirstListItem(pb.filter("endpoint = {:e}", {e: k.endpoint})); await pb.collection("push_subs").update(ex.id, rec); }
+  catch(e){ if (e && e.status === 404) await pb.collection("push_subs").create(rec); else throw e; }
+}
+async function disablePush(){
+  const pb = window.CORKBOARD_PB, st = await pushStatus(); if (!st.sub) return;
+  try { const ex = await pb.collection("push_subs").getFirstListItem(pb.filter("endpoint = {:e}", {e: st.sub.endpoint})); await pb.collection("push_subs").delete(ex.id); } catch(e){}
+  await st.sub.unsubscribe();
+}
+async function testPush(){
+  const r = await fetch("/api/corkboard/push-test", {method: "POST", headers: {Authorization: window.CORKBOARD_PB.authStore.token, "Content-Type": "application/json"}, body: "{}"});
+  if (!r.ok) throw new Error("The server couldn't send it (" + r.status + ").");
+  return r.json();
+}
+
+function dueItems(){ return [...S.items.values()].filter(i => i.due && i.board !== undefined).sort((a, b) => a.due - b.due); }
+function updateRemBadge(){
+  const b = $("#rem-badge"); if (!b) return;
+  const n = dueItems().filter(i => dueState(i.due) !== "later").length;
+  b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n;
+}
+let remDraw = null;
+function openReminders(){
+  if (document.querySelector(".rem-ov")) return;
+  closePrefs(); closeMenu();
+  const ov = h("div", "overlay rem-ov"), dl = h("div", "dialog rem"); dl.setAttribute("role", "dialog"); dl.setAttribute("aria-label", "Reminders");
+  const head = h("div", "tr-head"); head.append(h("h2", "", "Reminders"));
+  const nbox = h("div", "rem-push"), list = h("div", "tr-list rem-list");
+  const row = h("div", "row"), done = h("button", "btn", "Done"); row.append(done);
+  dl.append(head, nbox, list, row); ov.append(dl); document.body.append(ov);
+  const close = () => { remDraw = null; ov.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => { if (e.key === "Escape" && !document.querySelector(".overlay:not(.rem-ov)")){ e.preventDefault(); close(); } };
+  document.addEventListener("keydown", key, true);
+  const drawPush = async () => {
+    nbox.textContent = ""; const st = await pushStatus(), msg = h("span", "");
+    const mk = (t, fn, cls) => { const b = h("button", "btn ghost sm" + (cls ? " " + cls : ""), t); b.type = "button"; b.addEventListener("click", async () => { b.disabled = true; try { await fn(); } catch(e){ toast(e.message || "That didn't work."); } drawPush(); }); return b; };
+    if (!st.supported){ msg.textContent = "Notifications aren't available in this browser. Reminders still show here."; nbox.append(msg); return; }
+    if (st.on){
+      msg.textContent = "Notifications are on for this device."; nbox.append(msg,
+        mk("Send a test", async () => { const r = await testPush(); toast(r.sent ? "Test sent. It should arrive in a moment." : "Nothing was sent" + (r.errors && r.errors[0] ? ": " + r.errors[0] : ".")); }),
+        mk("Turn off", disablePush));
+    } else {
+      msg.textContent = st.perm === "denied" ? "Notifications are blocked for this site. Allow them in the browser's site settings." : "Get a notification on this device when a reminder is due.";
+      nbox.append(msg); if (st.perm !== "denied") nbox.append(mk("Turn on notifications", async () => { await enablePush(); toast("Notifications are on for this device."); }));
+    }
+  };
+  const draw = () => {
+    list.textContent = ""; const items = dueItems();
+    if (!items.length){ list.append(h("div", "tr-empty", "Nothing is due. Set a due date from a card's ⋯ menu.")); return; }
+    const groups = [["over", "Overdue"], ["today", "Today"], ["later", "Upcoming"]];
+    for (const [k, label] of groups){
+      const g = items.filter(i => dueState(i.due) === k); if (!g.length) continue;
+      list.append(h("div", "rem-h " + k, label));
+      for (const it of g){
+        const r = h("div", "tr-row rem-row"), tx = h("div", "tr-tx"), act = h("div", "tr-act");
+        const bpath = it.board === INBOX ? "Inbox" : it.board === HOME ? "Home" : boardPath(it.board);
+        tx.append(h("b", "", cardText(it)), h("small", "", fmtDue(it.due) + " · " + bpath + (typeof it.remind === "number" ? " · 🔔" : "")));
+        tx.style.cursor = "pointer"; tx.addEventListener("click", () => { close(); if (it.board === INBOX) $("#inbox-btn").click(); else go(it.board); setTimeout(() => { select(it.id); const el = els.get(it.id); if (el && el.scrollIntoView) el.scrollIntoView({block: "center", inline: "center", behavior: "smooth"}); }, 250); });
+        const ed = h("button", "btn ghost sm", "Edit"), dn = h("button", "btn ghost sm", "Done"); ed.type = dn.type = "button";
+        ed.addEventListener("click", () => openDue(it.id)); dn.addEventListener("click", () => { save(it.id, {due: null, remind: null}, 0); render(); toast("Marked done."); });
+        act.append(ed, dn); r.append(tx, act); list.append(r);
+      }
+    }
+  };
+  remDraw = draw; draw(); drawPush();
+  done.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
+  done.focus();
+}
+$("#rem-btn").addEventListener("click", openReminders);
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && typeof e.data.go === "string") location.hash = e.data.go; });
+
 /* ---------- duplicate board ---------- */
 function duplicateBoard(cardId){
   const card = S.items.get(cardId); if (!card || card.type !== "board") return;

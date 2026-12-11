@@ -28,3 +28,21 @@ self.addEventListener("fetch", e => {
     }
   })());
 });
+
+/* Reminders: the server sends a push when a card's reminder time arrives. */
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {title: e.data ? e.data.text() : "Corkboard"}; }
+  const when = d.due ? new Date(d.due).toLocaleString([], {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "";
+  const body = d.body || [when ? "Due " + when : "", d.board].filter(Boolean).join(" · ");
+  e.waitUntil(self.registration.showNotification(d.title || "Corkboard", {body, icon: "icon-192.png", badge: "favicon.png", tag: d.tag || undefined, data: {boardId: d.boardId || "home", item: d.item || ""}}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const bid = (e.notification.data && e.notification.data.boardId) || "home", hash = bid && bid !== "home" && bid !== "inbox" ? "#b-" + bid : "";
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+    for (const c of all){ if (c.url.startsWith(self.location.origin)){ await c.focus(); c.postMessage({go: hash}); return; } }
+    await self.clients.openWindow("/" + hash);
+  })());
+});

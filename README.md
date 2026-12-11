@@ -102,3 +102,13 @@ Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: addin
 ## Duplicate board, print and PDF
 
 A board card's ⋯ menu has **Duplicate board** (copies the board, everything inside it and any nested boards; uploaded files are shared, not copied twice) and **Print / save as PDF…**. Ctrl/Cmd+P, or Settings → "Print / PDF of this board…", does the same for the board you're on. Choose "Whole board on one page" or "Full size across pages", then pick a printer or "Save as PDF" in the browser's print window. Nothing extra is installed for this; it uses the browser's own print.
+
+## Due dates, reminders and notifications
+
+Any card's ⋯ menu has **Set due date / reminder…**. A due date shows as a small chip on the card (amber today, red when overdue). The bell button in the top bar opens **Reminders**: everything due, grouped Overdue / Today / Upcoming, with Edit and Done.
+
+**Push notifications** reach a device only after you turn them on there: bell → "Turn on notifications" (Chrome on Android, installed or not; it needs the https address). Each device subscribes separately. "Send a test" checks the whole chain.
+
+How it works, so you know what's running: `pb_hooks/reminders.pb.js` runs inside PocketBase and wakes once a minute, finds cards whose reminder time has arrived, and hands each notification to `pb_hooks/bin/corkboard-push.exe`, a small helper (source in `tools/push`, standard library only) that encrypts it and sends it to the browser's push service (Google's for Chrome). There's no extra account, scheduled task or password. The server's push key is created on first use in `pb_data/vapid.json`; keep it with your backups, because changing it means each device has to turn notifications on again. Sent reminders are logged in a private `push_sent` table so one is never sent twice. If the PC is off at the reminder time, it's sent when it comes back on, as long as that's within 12 hours of the due time.
+
+Rebuilding the helper after editing it: `cd tools/push && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../../pb_hooks/bin/corkboard-push.exe .` (`go test` checks the encryption against the RFC 8291 example).

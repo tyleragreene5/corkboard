@@ -73,6 +73,7 @@ if ($have -ne $Version) {
 Step "Copying the app"
 Copy-Folder (Join-Path $Repo "pb_public") (Join-Path $InstallDir "pb_public")
 Copy-Folder (Join-Path $Repo "pb_migrations") (Join-Path $InstallDir "pb_migrations")
+Copy-Folder (Join-Path $Repo "pb_hooks") (Join-Path $InstallDir "pb_hooks")   # reminders: a small hook plus the corkboard-push helper
 
 $firstRun = -not (Test-Path (Join-Path $DataDir "data.db"))
 if ($firstRun) {
@@ -93,7 +94,7 @@ if ($firstRun) {
 }
 
 Step "Setting Corkboard to start with the PC"
-$args_ = "serve --http 127.0.0.1:$Port --dir `"$DataDir`" --publicDir `"$InstallDir\pb_public`" --migrationsDir `"$InstallDir\pb_migrations`""
+$args_ = "serve --http 127.0.0.1:$Port --dir `"$DataDir`" --publicDir `"$InstallDir\pb_public`" --migrationsDir `"$InstallDir\pb_migrations`" --hooksDir `"$InstallDir\pb_hooks`""
 $action    = New-ScheduledTaskAction -Execute $Exe -Argument $args_ -WorkingDirectory $InstallDir
 $trigger   = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
