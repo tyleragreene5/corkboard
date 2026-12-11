@@ -103,6 +103,16 @@ Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes the last change: addin
 
 A board card's ⋯ menu has **Duplicate board** (copies the board, everything inside it and any nested boards; uploaded files are shared, not copied twice) and **Print / save as PDF…**. Ctrl/Cmd+P, or Settings → "Print / PDF of this board…", does the same for the board you're on. Choose "Whole board on one page" or "Full size across pages", then pick a printer or "Save as PDF" in the browser's print window. Nothing extra is installed for this; it uses the browser's own print.
 
+## Doc cards (long-form writing)
+
+**Doc** (or press `D`) adds a card that looks like a small sheet of paper: the title and the start of the text, with the word count underneath. Double-click it (or tap it on a phone, or press Enter when it's selected) to open the editor in a popup. The expand button makes it full screen; Esc closes it. Everything saves as you type.
+
+- **Formatting:** the toolbar has block styles, bold, italic, underline, strikethrough, highlight, links, lists, checklists, quotes and dividers. Press `/` on an empty line for the block menu, or use Markdown shortcuts: `# `, `## `, `### `, `- `, `1. `, `[] `, `> ` and `---` then Enter. Ctrl/Cmd+K adds a link; Ctrl/Cmd+Z and Shift+Z undo and redo inside the doc.
+- **Script blocks:** Scene heading, Action, Character, Dialogue, Parenthetical and Transition live in the `/` menu and the block dropdown. Typing `INT. ` or `EXT. ` at the start of a line makes a scene heading. Enter moves on to the logical next block (character → dialogue → character), and Tab cycles the current block's type.
+- **Export:** the ⋯ menu in the editor saves Markdown, plain text, or a `.fountain` file (the plain-text screenplay format that Final Draft, Fade In, Highland and others import), and prints or saves a PDF.
+
+Docs are stored as simple, cleaned-up HTML inside the card, so there's nothing extra to install and they sync, duplicate, go in the trash and save into templates like any other card.
+
 ## Due dates, reminders and notifications
 
 Any card's ⋯ menu has **Set due date / reminder…**. A due date shows as a small bell on the card (amber today, red when overdue) that expands to the full date on hover. The bell button in the top bar opens **Reminders**: everything due, grouped Overdue / Today / Upcoming, with Edit and Done.
