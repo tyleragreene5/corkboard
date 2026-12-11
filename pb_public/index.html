@@ -101,6 +101,27 @@ button{font:inherit;color:inherit}
 .tool:hover{background:var(--bg);color:var(--ink)}
 .tools hr{width:36px;border:0;border-top:1px solid var(--line);margin:6px 0}
 .ibadge{font-style:normal;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;box-sizing:border-box}
+#inbox-panel{grid-area:ibx;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0}
+body.ibx-open{grid-template-columns:72px 1fr 330px;grid-template-areas:"top top top" "tools view ibx"}
+body.ibx-open .zoom{right:346px}
+.ibx-head{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border-bottom:1px solid var(--line)}
+.ibx-head b{font:600 19px/1.2 var(--display)}.ibx-head .n{flex:1;color:var(--muted);font-size:13px}
+.ibx-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.ibx-card{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:grab;user-select:none;-webkit-user-select:none}
+.ibx-card:hover{border-color:var(--accent)}
+.ibx-card .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border:0;border-radius:12px;background:var(--card);color:var(--muted);font-size:17px;line-height:1;cursor:pointer;opacity:0;padding:0}
+.ibx-card:hover .x,.ibx-card .x:focus-visible{opacity:1}
+.ibx-when{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;padding-right:22px}
+.ibx-part+.ibx-part{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.ibx-txt{font-size:14px;line-height:1.38;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ibx-img{display:block;width:100%;max-height:170px;object-fit:cover;border-radius:6px;pointer-events:none;background:#000}
+.ibx-file{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;min-width:0}.ibx-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibx-file i{font-style:normal;font-weight:700;font-size:10.5px;padding:5px 6px;border-radius:5px;background:var(--card);border:1px solid var(--line)}
+.ibx-hint{padding:9px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.ibx-empty,.ibx-wait{color:var(--muted);font-size:13.5px;text-align:center;padding:18px 8px}
+.ibx-wait{padding:6px;background:var(--bg);border-radius:6px;font-size:12.5px}
+.hbtn.on{background:var(--bg)}
+@media (max-width:700px){#inbox-panel{display:none!important}}
 .qn-ov{position:fixed;inset:0;z-index:10003;background:rgba(10,14,18,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .qn{width:min(520px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--card);border-radius:14px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 .qn-head{display:flex;align-items:center;justify-content:space-between}
@@ -341,6 +362,7 @@ body.sorting,body.sorting *{cursor:grabbing!important}
 #empty .tpl-cta{pointer-events:auto;margin-top:16px}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);background:var(--bg);z-index:5;text-align:center;padding:24px}
 </style>
+<aside id="inbox-panel" hidden aria-label="Inbox"><div class="ibx-head"><b>Inbox</b><span class="n" id="ibx-n"></span><button type="button" class="qn-x" id="ibx-close" aria-label="Close inbox">×</button></div><div class="ibx-list" id="ibx-list"></div><div class="ibx-hint">Drag a card onto your board to file it. Drop it on a column to add it there.</div></aside>
 <main id="viewport" aria-label="Board canvas">
   <div id="stage"><div id="canvas"></div></div>
   <div id="empty" hidden><div id="empty-inbox" hidden><h2>Your inbox is empty</h2><p>Notes, photos and videos you capture with Quick note land here. Open a card’s ⋯ menu and choose “Move to board…” to file it.</p></div><div id="empty-board"><h2>This board is empty</h2><p>Click a card type on the left, or drag it onto the board. Drag on empty space to select several cards; middle-click and drag (or hold Space and drag) to move around.</p><button class="btn tpl-cta" id="empty-tpl">Start from a template</button></div></div>
@@ -1103,6 +1125,7 @@ function cmTogglePanel(on){
   let p = $("#cm-panel");
   if (!CM.panel){ if (p) p.remove(); document.body.classList.remove("cm-open"); return; }
   closePrefs(); closeMenu();
+  if (typeof ibxOpen !== "undefined" && ibxOpen) setInboxPanel(false);
   document.body.classList.add("cm-open");
   if (!p){ p = h("aside", "cm-panel"); p.id = "cm-panel"; p.setAttribute("aria-label", "Comments"); document.body.append(p); }
   cmDrawPanel();
@@ -1161,7 +1184,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "6cf351450b";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "023476186d";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1242,7 +1265,7 @@ $("#cm-btn").addEventListener("click", ()=>cmTogglePanel());
 $("#cm-tool").addEventListener("click", ()=>cmSetMode(!CM.mode));
 function render(){
   { const sb = $("#save-tpl"); if (sb){ const has = S.cur !== INBOX && [...S.items.values()].some(i => i.board === S.cur); sb.hidden = !has; } }
-  try { renderInner(); updateInboxBadge(); }
+  try { renderInner(); updateInboxBadge(); syncInboxPanel(); }
   catch(e){ console.error(e); $("#loading").hidden = true; toast("Something went wrong drawing this board (" + e.message + "). Reload to try again."); }
 }
 function renderInner(){
@@ -2950,17 +2973,17 @@ async function sendCapture(rec){
     const res = await assets.upload(new File([f.blob], f.name, {type: f.type}));
     up[i] = {url: res.url || ("/_blob/" + res.id), asset: res.id, size: res.sizeBytes || f.size, mime: res.contentType || f.type || ""};
   }
-  const now = rec.created, hasMedia = rec.files.length > 0, spot = inboxSpot();
+  const now = rec.created, many = (rec.text ? 1 : 0) + rec.files.length > 1, spot = inboxSpot();
   const base = (type, extra) => ({board: INBOX, type, x: 0, y: 0, w: DEFW[type], col: null, order: now, created: now, z: now, color: "", ...JSON.parse(JSON.stringify(DEFAULTS[type] || {})), ...extra});
-  const colId = hasMedia ? rec.id + "c" : null;
-  if (hasMedia){
+  const colId = many ? rec.id + "c" : null;
+  if (many){
     const when = new Date(rec.created).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
     await qnCreate(colId, base("column", {x: spot.x, y: spot.y, title: "Quick note · " + when}));
   }
-  if (rec.text) await qnCreate(rec.id + "n", base("note", {html: textToHtml(rec.text), col: colId, x: hasMedia ? 0 : spot.x, y: hasMedia ? 0 : spot.y}));
+  if (rec.text) await qnCreate(rec.id + "n", base("note", {html: textToHtml(rec.text), col: colId, x: many ? 0 : spot.x, y: many ? 0 : spot.y}));
   for (let i = 0; i < rec.files.length; i++){
     const f = rec.files[i], u = up[i], isImg = IMG_OK.test(f.type);
-    await qnCreate(rec.id + "m" + i, base(isImg ? "image" : "file", {col: colId, order: now + 1 + i,
+    await qnCreate(rec.id + "m" + i, base(isImg ? "image" : "file", {col: colId, order: now + 1 + i, x: many ? 0 : spot.x, y: many ? 0 : spot.y,
       ...(isImg ? {url: u.url, asset: u.asset} : {url: u.url, asset: u.asset, name: f.name, size: u.size, mime: u.mime})}));
   }
 }
@@ -3086,18 +3109,143 @@ function openMoveTo(ids){
   cancel.addEventListener("click", close); ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); });
   q.focus();
 }
-function moveToBoard(ids, target){
+function moveToBoard(ids, target, opts = {}){
   const moving = new Set(ids);
   for (const id of ids){ const it = S.items.get(id); if (it && it.type === "column") for (const k of S.items.values()) if (k.col === id) moving.add(k.id); }
   const tops = [...moving].filter(id => { const it = S.items.get(id); return it && !(it.col && moving.has(it.col)); });
   let y = (boardBottom(target) || 0) + 30; if (!boardBottom(target)) y = 24;
-  tops.forEach((id, i) => { const it = S.items.get(id); const hh = heightOf(it); save(id, {board: target, col: null, x: 24, y, z: Date.now() + i}, 0); y += hh + 20; });
+  tops.forEach((id, i) => {
+    const it = S.items.get(id), hh = heightOf(it);
+    const patch = {board: target, col: opts.col || null, z: Date.now() + i};
+    if (opts.col) patch.order = (opts.order || 0) + i * 0.01;
+    else if (opts.at){ patch.x = Math.max(0, opts.at.x + i * 24); patch.y = Math.max(0, opts.at.y + i * 24); }
+    else { patch.x = 24; patch.y = y; y += hh + 20; }
+    save(id, patch, 0);
+  });
   for (const id of moving) if (!tops.includes(id)) save(id, {board: target}, 0);
   flushAll(); S.sel = new Set(); closeMenu(); render();
+  if (opts.quiet){ setSel(tops); const els_ = tops.map(id => els.get(id)).filter(Boolean); if (opts.at && !opts.col && els_.length) settleOverlaps(els_); return; }
   toast("Moved to " + boardName(target) + ".", {label: "Open", fn: ()=>go(target)});
 }
 $("#qn-tool").addEventListener("click", ()=>openQuick());
-$("#inbox-btn").addEventListener("click", ()=>go(INBOX));
+const narrow = () => matchMedia("(max-width:700px)").matches;
+const IBX_KEY = "corkboard-inbox-open";
+let ibxOpen = false, ibxSig = "";
+function setInboxPanel(on){
+  ibxOpen = !!on && !narrow();
+  try { localStorage.setItem(IBX_KEY, on ? "1" : "0"); } catch(e){}
+  if (ibxOpen && CM.panel) cmTogglePanel(false);
+  syncInboxPanel(); requestAnimationFrame(()=>{ sizeCanvas(); placeFmt(); placeSwEd(); });
+}
+function syncInboxPanel(){
+  const show = ibxOpen && !narrow() && S.cur !== INBOX;
+  $("#inbox-panel").hidden = !show; document.body.classList.toggle("ibx-open", show);
+  $("#inbox-btn").setAttribute("aria-expanded", String(show));
+  $("#inbox-btn").classList.toggle("on", show);
+  if (show) renderInboxPanel();
+}
+$("#inbox-btn").addEventListener("click", ()=>{
+  if (narrow()){ go(INBOX); return; }
+  if (S.cur === INBOX){ ibxOpen = true; try { localStorage.setItem(IBX_KEY, "1"); } catch(e){} go(HOME); return; }
+  setInboxPanel(!ibxOpen);
+});
+$("#ibx-close").addEventListener("click", ()=>setInboxPanel(false));
+matchMedia("(max-width:700px)").addEventListener("change", ()=>{ syncInboxPanel(); requestAnimationFrame(sizeCanvas); });
+try { ibxOpen = localStorage.getItem(IBX_KEY) === "1" && !narrow(); } catch(e){}
+function plainText(html){
+  const t = new DOMParser().parseFromString(String(html || "").replace(/<br\s*\/?>|<\/(div|p|li|h3)>/gi, "$&\n"), "text/html").documentElement.textContent || "";
+  return t.replace(/\n{3,}/g, "\n\n").trim();
+}
+const fileExt = it => ((it.name || "").match(/\.([a-z0-9]{1,4})$/i) || [, "FILE"])[1].toUpperCase();
+function ibxPreview(it){
+  const w = h("div", "ibx-part");
+  if (it.type === "note"){ w.append(h("div", "ibx-txt", plainText(it.html) || "Empty note")); }
+  else if (it.type === "image"){ if (it.url){ const im = document.createElement("img"); im.className = "ibx-img"; im.src = it.url; im.alt = it.caption || "Photo"; im.loading = "lazy"; w.append(im); } else w.append(h("div", "ibx-txt", "Photo")); }
+  else if (it.type === "file"){
+    if (/^video\//.test(it.mime || "") && it.url){ const v = document.createElement("video"); v.className = "ibx-img"; v.src = it.url + "#t=0.1"; v.preload = "metadata"; v.muted = true; v.playsInline = true; w.append(v); }
+    const r = h("div", "ibx-file"); r.append(h("i", "", fileExt(it)), h("span", "", it.name || "File")); w.append(r);
+  }
+  else if (it.type === "todo") w.append(h("div", "ibx-txt", (it.title || "To-do list") + " · " + (it.todos || []).length + " items"));
+  else if (it.type === "link") w.append(h("div", "ibx-txt", it.title || it.url || "Link"));
+  else if (it.type === "swatch") w.append(h("div", "ibx-txt", (it.title || "Color") + " " + (it.hex || "")));
+  else w.append(h("div", "ibx-txt", it.title || it.type));
+  return w;
+}
+function renderInboxPanel(){
+  const list = $("#ibx-list");
+  const tops = [...S.items.values()].filter(i => i.board === INBOX && !i.col).sort((a, b) => (b.created || 0) - (a.created || 0));
+  const kidsOf = id => [...S.items.values()].filter(k => k.col === id).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const sig = JSON.stringify([tops.map(t => [t.id, t.html, t.title, t.url, t.name, t.todos && t.todos.length, kidsOf(t.id).map(k => [k.id, k.html, k.url, k.name])]), qnPending]);
+  $("#ibx-n").textContent = tops.length ? tops.length + (tops.length === 1 ? " item" : " items") : "";
+  if (sig === ibxSig) return; ibxSig = sig;
+  list.textContent = "";
+  if (qnPending) list.append(h("div", "ibx-wait", qnPending + (qnPending === 1 ? " note" : " notes") + " waiting to sync"));
+  if (!tops.length && !qnPending){ list.append(h("div", "ibx-empty", "Nothing waiting. Notes you capture with Quick note show up here.")); return; }
+  for (const it of tops){
+    const c = h("div", "ibx-card"); c.dataset.id = it.id; c.title = "Drag onto the board";
+    const kids = it.type === "column" ? kidsOf(it.id) : [];
+    if (it.type === "column"){ c.append(h("div", "ibx-when", (it.title || "Quick note") + " · " + kids.length + " cards")); kids.forEach(k => c.append(ibxPreview(k))); }
+    else c.append(ibxPreview(it));
+    const x = h("button", "x", "×"); x.type = "button"; x.title = "Delete"; x.setAttribute("aria-label", "Delete");
+    x.addEventListener("pointerdown", e => e.stopPropagation());
+    x.addEventListener("click", ()=>deleteItems([it.id, ...kids.map(k => k.id)], true));
+    c.append(x);
+    c.addEventListener("pointerdown", e => ibxDown(e, it.id, c));
+    list.append(c);
+  }
+}
+/* drag a capture from the panel onto the board you're looking at */
+let idrag = null;
+function ibxDown(e, id, el){
+  if (e.button !== 0 || e.target.closest("button")) return;
+  e.preventDefault();
+  idrag = {id, el, sx: e.clientX, sy: e.clientY, started: false, pid: e.pointerId};
+  el.setPointerCapture(e.pointerId);
+  el.addEventListener("pointermove", ibxMove); el.addEventListener("pointerup", ibxUp); el.addEventListener("pointercancel", ibxEnd);
+}
+function ibxMove(e){
+  const d = idrag; if (!d) return;
+  if (!d.started){
+    if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    d.started = true; closeMenu();
+    const it = S.items.get(d.id); if (!it){ ibxEnd(); return; }
+    d.it = it; d.w = it.type === "column" ? DEFW.column : (it.w || DEFW[it.type] || 260); d.h = estH(it);
+    d.ghost = h("div", "tool-ghost"); d.ghost.append(it.type === "column" ? (it.title || "Quick note") : it.type === "note" ? "Note" : it.type === "image" ? "Photo" : it.type === "file" ? "File" : it.type);
+    d.ghost.style.width = d.w * ZOOM + "px"; d.ghost.style.height = Math.min(d.h, 300) * ZOOM + "px";
+    d.line = h("div", "drop-line");
+    document.body.append(d.ghost); document.body.classList.add("moving", "grabbing");
+  }
+  document.querySelectorAll(".col-list.over").forEach(x => x.classList.remove("over"));
+  d.line.remove(); d.target = null; d.at = null;
+  const vr = vp.getBoundingClientRect();
+  const inside = e.clientX >= vr.left && e.clientX <= vr.right && e.clientY >= vr.top && e.clientY <= vr.bottom;
+  d.ghost.classList.toggle("off", !inside);
+  const raw = () => { d.ghost.style.left = (e.clientX - 20) + "px"; d.ghost.style.top = (e.clientY - 16) + "px"; };
+  if (!inside){ clearGuides(); d.ghost.classList.remove("into"); raw(); return; }
+  edgeScroll(e);
+  const t = d.it.type === "column" ? null : colTargetAt(e.clientX, e.clientY, null);
+  if (t){ clearGuides(); showColTarget(t, d.line); d.target = t; d.ghost.classList.add("into"); raw(); return; }
+  d.ghost.classList.remove("into");
+  const p = canvasPoint(e);
+  d.at = snapRect(p.x - 20, p.y - 16, d.w, d.h, null, e.altKey);
+  const cr = canvas.getBoundingClientRect();
+  d.ghost.style.left = (cr.left + d.at.x * ZOOM) + "px"; d.ghost.style.top = (cr.top + d.at.y * ZOOM) + "px";
+}
+function ibxEnd(){
+  const d = idrag; idrag = null; if (!d) return null;
+  d.el.removeEventListener("pointermove", ibxMove); d.el.removeEventListener("pointerup", ibxUp); d.el.removeEventListener("pointercancel", ibxEnd);
+  if (d.started){
+    d.ghost.remove(); d.line.remove(); clearGuides();
+    document.querySelectorAll(".col-list.over").forEach(x => x.classList.remove("over"));
+    document.body.classList.remove("moving", "grabbing");
+  }
+  return d;
+}
+function ibxUp(){
+  const d = ibxEnd(); if (!d || !d.started) return;
+  if (d.target) moveToBoard([d.id], S.cur, {col: d.target.col, order: orderAt(d.target), quiet: true});
+  else if (d.at) moveToBoard([d.id], S.cur, {at: d.at, quiet: true});
+}
 if ("serviceWorker" in navigator) window.addEventListener("load", ()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 
 /* ---------- templates ---------- */
