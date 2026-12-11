@@ -165,6 +165,11 @@ body.ibx-open .zoom{right:346px}
 .mv-list button{text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 8px;border-radius:6px;cursor:pointer}
 .mv-list button:hover,.mv-list button:focus-visible{background:var(--bg)}
 .mv-list small{color:var(--muted);display:block;font-size:12px}
+.tpop{display:contents}#add-tool{display:none}#trash-tool{margin-top:auto;position:sticky;bottom:-10px;background:var(--card);box-shadow:0 0 0 8px var(--card);z-index:2}
+@media (max-width:600px){#add-tool{display:flex}#trash-tool{margin-top:0;position:static;box-shadow:none;bottom:auto}.tools{justify-content:space-around!important}.tools .tool{flex:1 1 0!important;width:auto!important}.tools>hr{display:none}
+.tpop{display:none;position:fixed;left:8px;right:8px;bottom:54px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;grid-template-columns:repeat(4,1fr);gap:2px}
+.tools.open .tpop{display:grid}.tpop hr{display:none}.tpop .tool{width:auto!important;flex:none!important;padding:8px 0 6px!important;font-size:11px!important}.tpop .tool svg{width:24px!important;height:24px!important}
+#add-tool[aria-expanded=true]{background:var(--bg);color:var(--ink)}}
 .tool-ghost{position:fixed;z-index:10005;pointer-events:none;background:var(--card);border:1.5px dashed var(--accent);border-radius:6px;box-shadow:0 10px 26px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-weight:600;font-size:13.5px;box-sizing:border-box}
 .tool-ghost svg{width:22px;height:22px;color:var(--ink)}
 .tool-ghost.off{opacity:.45}
@@ -173,6 +178,7 @@ body.ibx-open .zoom{right:346px}
 </style>
 <aside class="tools" aria-label="Add to board">
   <button class="tool" id="qn-tool" title="Quick note: jot something down and sort it later (goes to your Inbox)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg>Quick note</button>
+  <div class="tpop" id="tpop">
   <hr>
   <button class="tool" data-add="note" title="Add a note (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Note</button>
   <button class="tool" data-add="todo" title="Add a to-do list (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="5" height="5" rx="1"/><path d="M5.5 6.5l1 1 1.5-2"/><path d="M12 6.5h8M12 15.5h8"/><rect x="4" y="13" width="5" height="5" rx="1"/></svg>To-do</button>
@@ -185,6 +191,9 @@ body.ibx-open .zoom{right:346px}
   <button class="tool" data-add="file" title="Add a file card for video, PDFs or documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1L13 4.4a3.3 3.3 0 0 1 4.7 4.7l-7.8 7.8a1.7 1.7 0 0 1-2.4-2.4L14.6 7.4"/></svg>File</button>
   <button class="tool" id="cm-tool" hidden aria-pressed="false" title="Comment: click a card, or anywhere on the board to drop a pin (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4z"/></svg>Comment</button>
   <button class="tool" data-add="swatch" title="Add a color swatch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5s-6 6.6-6 10.5a6 6 0 0 0 12 0c0-3.9-6-10.5-6-10.5z"/><path d="M9.2 14.5a2.8 2.8 0 0 0 2.8 2.8"/></svg>Color</button>
+  </div>
+  <button class="tool" id="add-tool" aria-expanded="false" title="Add an item to the board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
+  <button class="tool" id="trash-tool" title="Trash: restore or permanently delete things you've deleted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>Trash</button>
 </aside>
 
 <style>
@@ -1229,7 +1238,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "c58a424b02";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "8d550e17f3";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -2121,7 +2130,7 @@ function toolMove(e){
   if (!td.started){
     if (Math.hypot(e.clientX - td.sx, e.clientY - td.sy) < 6) return;
     if (!store) { tdrag = null; return; }
-    td.started = true; closeMenu(); closePrefs();
+    td.started = true; closeMenu(); closePrefs(); if (window.closeAddPop) closeAddPop();
     td.w = td.type === "column" ? DEFW.column : DEFW[td.type]; td.h = GHOST_H[td.type] || 90;
     td.ghost = h("div", "tool-ghost");
     td.ghost.innerHTML = td.btn.querySelector("svg").outerHTML;
@@ -2577,7 +2586,6 @@ function openPrefs(){
     '<label class="pr"><input type="checkbox" id="p-ovl"> Don’t let cards overlap</label>' +
     '<div class="lbl">Open boards with</div>' + seg("p-open", [["single", "Single click"], ["double", "Double click"]], prefs.openBoard) +
     '<h4>Templates</h4><button type="button" class="btn ghost" id="p-mytpl" style="width:100%">Manage my templates…</button>' +
-    '<h4>Trash</h4><button type="button" class="btn ghost" id="p-trash" style="width:100%"></button>' +
     '<h4>Your data</h4><div class="p-row"><button type="button" class="btn ghost" id="p-export">Export everything…</button>' +
     (window.CORKBOARD_STANDALONE ? '<button type="button" class="btn ghost" id="p-import">Import…</button>' : '') + '</div>' +
     '<h4>App version</h4><div class="p-row"><span class="p-ver">Build <span id="p-ver"></span></span><button type="button" class="btn ghost" id="p-upd">Check for updates</button></div><div class="p-msg" id="p-updmsg" role="status"></div>' +
@@ -2600,8 +2608,6 @@ function openPrefs(){
   ts.addEventListener("input", ()=>{ prefs.ts = +ts.value / 100; savePrefs(); sync(); requestAnimationFrame(sizeCanvas); });
   ov.addEventListener("change", ()=>{ prefs.noOverlap = ov.checked; savePrefs(); sync(); });
   $("#p-mytpl", d).addEventListener("click", openMyTemplates);
-  { const n = trashGroups().length; $("#p-trash", d).textContent = n ? "Open trash (" + n + ")…" : "Open trash…"; }
-  $("#p-trash", d).addEventListener("click", openTrash);
   $("#p-export", d).addEventListener("click", ()=>{ closePrefs(); exportAll(); });
   $("#p-import", d)?.addEventListener("click", ()=>{ closePrefs(); pickImport(); });
   if (window.CORKBOARD_ACCOUNT){ $("#p-email", d).textContent = window.CORKBOARD_ACCOUNT.email(); $("#p-signout", d).addEventListener("click", ()=>{ flushAll(); window.CORKBOARD_ACCOUNT.signOut(); }); }
@@ -3254,6 +3260,15 @@ function moveToBoard(ids, target, opts = {}){
   toast("Moved to " + boardName(target) + ".", {label: "Open", fn: ()=>go(target)});
 }
 $("#qn-tool").addEventListener("click", ()=>openQuick());
+{ const tools = $(".tools"), addB = $("#add-tool"), pop = $("#tpop");
+  const setOpen = o => { tools.classList.toggle("open", o); addB.setAttribute("aria-expanded", o ? "true" : "false"); };
+  addB.addEventListener("click", e => { e.stopPropagation(); setOpen(!tools.classList.contains("open")); });
+  pop.addEventListener("click", () => setOpen(false));
+  document.addEventListener("pointerdown", e => { if (tools.classList.contains("open") && !tools.contains(e.target)) setOpen(false); }, true);
+  window.closeAddPop = () => setOpen(false);
+  $("#trash-tool").addEventListener("click", () => { setOpen(false); openTrash(); });
+}
+
 const narrow = () => matchMedia("(max-width:700px)").matches;
 const IBX_KEY = "corkboard-inbox-open";
 let ibxOpen = false, ibxSig = "";

@@ -93,4 +93,4 @@ The pencil button (first in the toolbar) opens a quick-note sheet: text plus pho
 
 ## Trash
 
-Deleting a card, note or board moves it to the trash (Settings → Open trash) for 30 days. Everything deleted together is restored together; if its board is gone it comes back on Home. "Delete forever" and "Empty trash" remove the records immediately and also delete uploaded files nothing else uses. Anything older than 30 days is purged the next time the app is open. Nightly backups of the database folder still contain deleted data until they rotate out.
+Deleting a card, note or board moves it to the trash (the trash button, bottom left on a computer, and in the bottom bar on a phone) for 30 days. Everything deleted together is restored together; if its board is gone it comes back on Home. "Delete forever" and "Empty trash" remove the records immediately and also delete uploaded files nothing else uses. Anything older than 30 days is purged the next time the app is open. Nightly backups of the database folder still contain deleted data until they rotate out.
