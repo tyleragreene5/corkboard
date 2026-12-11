@@ -336,6 +336,10 @@ body.grabbing,body.grabbing *{cursor:grabbing!important}
 .doc-ed.empty>p:first-child::before{content:"Write, or press / for blocks…";color:var(--muted);pointer-events:none}
 .doc-ed.empty>p.sc-char:first-child::before,.doc-ed.empty>p[class^=sc-]:first-child::before{content:""}
 .doc-ed ul.chk li{cursor:text}
+.doc-ed hr{border:0;height:18px;margin:.5em 0;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat;cursor:grab;touch-action:none}
+.doc-ed hr:hover{background:linear-gradient(var(--muted),var(--muted)) center/100% 2px no-repeat}
+.dx [data-al=c]{text-align:center}.dx [data-al=r]{text-align:right}.dx [data-al=j]{text-align:justify}
+.dx blockquote[data-al=c],.dx blockquote[data-al=r]{border-left:0;padding-left:0}
 .doc-pop{position:fixed;z-index:10010;min-width:230px;max-width:min(300px,calc(100vw - 16px));max-height:min(340px,60vh);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow),0 10px 30px rgba(0,0,0,.22);padding:5px}
 .doc-pop .gh{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:7px 9px 3px}
 .doc-pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;color:var(--ink);font:500 14px/1.2 inherit;font-family:inherit;padding:7px 9px;border-radius:6px;cursor:pointer;text-align:left}
@@ -1353,7 +1357,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "7e84b3792e";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "83b858ff0c";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -4678,6 +4682,7 @@ function cleanDoc(html){
       const cls = c.getAttribute("class") || "";
       for (const a of [...c.attributes]){
         const ok = (tag === "A" && a.name === "href" && /^(https?:\/\/|mailto:)/i.test(a.value))
+          || (a.name === "data-al" && /^[crj]$/.test(a.value) && ["P", "H1", "H2", "H3", "BLOCKQUOTE"].includes(tag) && !(tag === "P" && cls))
           || (a.name === "class" && ((tag === "P" && DOC_SC.includes(cls)) || (tag === "UL" && cls === "chk") || (tag === "LI" && cls === "done")));
         if (!ok) c.removeAttribute(a.name);
       }
@@ -4743,8 +4748,11 @@ function openDoc(id, opts = {}){
   const tbtn = {};
   const fmt = (cmd, label, cls, title) => { const b = btn(cls, label, title, () => { ed.focus(); document.execCommand(cmd); after(); }); tb.append(b); tbtn[cmd] = b; return b; };
   fmt("bold", "B", "doc-b", "Bold (Ctrl+B)"); fmt("italic", "I", "doc-i", "Italic (Ctrl+I)"); fmt("underline", "U", "doc-u", "Underline (Ctrl+U)"); fmt("strikeThrough", "S", "doc-s", "Strikethrough");
-  tb.append(btn("", SV('<path d="M3 13.5h10M5.5 11l5.8-7.2 1.8 1.5L7.3 12.5 5 12.9z"/>'), "Highlight", () => toggleHilite()));
+  const hiB = btn("", SV('<path d="M3 13.5h10M5.5 11l5.8-7.2 1.8 1.5L7.3 12.5 5 12.9z"/>'), "Highlight (click again to remove)", () => toggleHilite()); tb.append(hiB);
   tb.append(btn("", SV('<path d="M7 9a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 0 0-3.7-3.7l-.7.7"/><path d="M9 7a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 0 0 3.7 3.7l.7-.7"/>'), "Link (Ctrl+K)", () => addLink()));
+  tb.append(h("span", "sep"));
+  const alB = {};
+  for (const [v, t, d] of [["l", "Align left", "M2.5 4h11M2.5 7h7M2.5 10h11M2.5 13h7"], ["c", "Align centre", "M2.5 4h11M4.5 7h7M2.5 10h11M4.5 13h7"], ["r", "Align right", "M2.5 4h11M6.5 7h7M2.5 10h11M6.5 13h7"], ["j", "Justify", "M2.5 4h11M2.5 7h11M2.5 10h11M2.5 13h11"]]){ alB[v] = btn("", SV('<path d="' + d + '"/>'), t, () => applyAlign(v)); tb.append(alB[v]); }
   tb.append(h("span", "sep"));
   tb.append(btn("", SV('<circle cx="3" cy="4" r=".6"/><circle cx="3" cy="8" r=".6"/><circle cx="3" cy="12" r=".6"/><path d="M6 4h8M6 8h8M6 12h8"/>'), "Bulleted list", () => applyBlock("ul")));
   tb.append(btn("", SV('<path d="M6 4h8M6 8h8M6 12h8M2.5 3l.9-.6v3M2.4 9.8c.4-.5 1.5-.9 1.5-1.8 0-.9-1.3-.9-1.5-.2M2.4 12.8h1.6"/>'), "Numbered list", () => applyBlock("ol")));
@@ -4825,6 +4833,7 @@ function openDoc(id, opts = {}){
   };
   const retag = (b, tag, cls) => {
     const n = document.createElement(tag); if (cls) n.className = cls;
+    const al = b.getAttribute("data-al"); if (al && !cls) n.setAttribute("data-al", al);
     const s = sel(), an = s.anchorNode, ao = s.anchorOffset;
     while (b.firstChild) n.append(b.firstChild);
     if (!n.firstChild) n.innerHTML = "<br>";
@@ -4935,12 +4944,35 @@ function openDoc(id, opts = {}){
     slashRange = {node: s.anchorNode, start: s.anchorOffset - m[2].length - 1, end: s.anchorOffset};
   };
   /* ---- inline formatting ---- */
+  const hiliteEls = () => {
+    const sl = sel(); if (!sl.rangeCount || !inEd(sl.anchorNode)) return [];
+    const r = sl.getRangeAt(0);
+    return [...ed.querySelectorAll('mark,[style*="background"]')].filter(n => { try { return r.intersectsNode(n); } catch(e){ return false; } });
+  };
   function toggleHilite(){
-    ed.focus();
-    let on = false; try { const v = document.queryCommandValue("hiliteColor"); on = !!v && v !== "transparent" && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(v); } catch(e){}
-    document.execCommand("styleWithCSS", false, true);
-    document.execCommand("hiliteColor", false, on ? "transparent" : "rgba(255, 200, 0, 0.38)");
-    document.execCommand("styleWithCSS", false, false);
+    ed.focus(); snap();
+    const els = hiliteEls();
+    if (els.length){
+      for (const n of els){
+        if (n.tagName === "MARK") n.replaceWith(...n.childNodes);
+        else { n.style.backgroundColor = ""; if (!n.getAttribute("style")) n.removeAttribute("style"); if (n.tagName === "SPAN" && !n.attributes.length) n.replaceWith(...n.childNodes); }
+      }
+    } else {
+      document.execCommand("styleWithCSS", false, true);
+      document.execCommand("hiliteColor", false, "rgba(255, 200, 0, 0.38)");
+      document.execCommand("styleWithCSS", false, false);
+    }
+    after();
+  }
+  /* text alignment: left / centre / right / justify, set on every text block the selection touches */
+  const ALIGN_OK = new Set(["P", "H1", "H2", "H3", "BLOCKQUOTE"]);
+  function applyAlign(v){
+    ed.focus(); snap();
+    const sl = sel(); if (!sl.rangeCount) return;
+    const r = sl.getRangeAt(0);
+    const blocks = [...ed.children].filter(c => ALIGN_OK.has(c.tagName) && !(c.tagName === "P" && c.className) && (r.intersectsNode(c) || c === topBlock()));
+    const all = blocks.length && blocks.every(c => c.getAttribute("data-al") === v);
+    for (const c of blocks){ if (v === "l" || all) c.removeAttribute("data-al"); else c.setAttribute("data-al", v); }
     after();
   }
   function addLink(){
@@ -4961,6 +4993,8 @@ function openDoc(id, opts = {}){
   }
   function syncTb(){
     for (const c of ["bold", "italic", "underline", "strikeThrough"]) { let on = false; try { on = document.queryCommandState(c); } catch(e){} tbtn[c].classList.toggle("on", on && inEd(sel().anchorNode)); }
+    hiB.classList.toggle("on", hiliteEls().length > 0);
+    { const tbk = topBlock(), al = tbk && tbk.getAttribute ? (tbk.getAttribute("data-al") || "l") : "l"; for (const v in alB) alB[v].classList.toggle("on", v === al); }
     const k = kindOf(), b = BLOCKS.find(x => x.k === k); blkBtn.firstChild.textContent = b ? b.l : "Text";
   }
   /* ---- editor events ---- */
@@ -5014,6 +5048,33 @@ function openDoc(id, opts = {}){
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k"){ e.preventDefault(); addLink(); return; }
     if ((e.ctrlKey || e.metaKey) && e.altKey && /^[0-3]$/.test(e.key)){ e.preventDefault(); applyBlock(e.key === "0" ? "p" : "h" + e.key); return; }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "x"){ e.preventDefault(); document.execCommand("strikeThrough"); return after(); }
+  });
+  ed.addEventListener("pointerdown", e => {
+    const hr = e.target.tagName === "HR" ? e.target : null;
+    if (!hr || e.button !== 0) return;
+    e.preventDefault(); snap();
+    const line = h("div"); line.style.cssText = "position:fixed;height:3px;border-radius:2px;background:var(--accent);pointer-events:none;z-index:10011";
+    let moved = false, tgt = null;
+    const mv = ev => {
+      if (!moved && Math.abs(ev.clientY - e.clientY) < 5) return;
+      if (!moved){ moved = true; document.body.append(line); hr.style.opacity = ".35"; }
+      const sr = scroll.getBoundingClientRect();
+      if (ev.clientY < sr.top + 40) scroll.scrollTop -= 14; else if (ev.clientY > sr.bottom - 40) scroll.scrollTop += 14;
+      const kids = [...ed.children].filter(c => c !== hr);
+      let ref = null; for (const c of kids){ const r = c.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2){ ref = c; break; } }
+      const lr = (ref || kids[kids.length - 1]).getBoundingClientRect(), er = ed.getBoundingClientRect();
+      tgt = {ref, last: kids[kids.length - 1]};
+      line.style.left = er.left + "px"; line.style.width = er.width + "px"; line.style.top = ((ref ? lr.top : lr.bottom) - 2) + "px";
+    };
+    const up = () => {
+      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+      line.remove(); hr.removeAttribute("style");
+      if (!moved || !tgt) return;
+      if (tgt.ref) tgt.ref.before(hr); else tgt.last.after(hr);
+      if (!hr.nextElementSibling) hr.after(emptyP());
+      after();
+    };
+    document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
   });
   ed.addEventListener("click", e => {
     const li = e.target.closest && e.target.closest("ul.chk > li");
