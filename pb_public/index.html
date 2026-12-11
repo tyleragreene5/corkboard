@@ -165,7 +165,7 @@ body.ibx-open .zoom{right:346px}
 .mv-list button{text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:9px 8px;border-radius:6px;cursor:pointer}
 .mv-list button:hover,.mv-list button:focus-visible{background:var(--bg)}
 .mv-list small{color:var(--muted);display:block;font-size:12px}
-.tpop{display:contents}#add-tool{display:none}#trash-tool{margin-top:auto;position:sticky;bottom:-10px;background:var(--card);box-shadow:0 0 0 8px var(--card);z-index:2}
+.tpop{display:contents}.tools .tool{touch-action:none;-webkit-touch-callout:none}body.tdragging .tpop{visibility:hidden}#add-tool{display:none}#trash-tool{margin-top:auto;position:sticky;bottom:-10px;background:var(--card);box-shadow:0 0 0 8px var(--card);z-index:2}
 @media (max-width:600px){#add-tool{display:flex}#trash-tool{margin-top:0;position:static;box-shadow:none;bottom:auto}.tools{justify-content:space-around!important}.tools .tool{flex:1 1 0!important;width:auto!important}.tools>hr{display:none}
 .tpop{display:none;position:fixed;left:8px;right:8px;bottom:54px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px;grid-template-columns:repeat(4,1fr);gap:2px}
 .tools.open .tpop{display:grid}.tpop hr{display:none}.tpop .tool{width:auto!important;flex:none!important;padding:8px 0 6px!important;font-size:11px!important}.tpop .tool svg{width:24px!important;height:24px!important}
@@ -1238,7 +1238,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "8d550e17f3";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "1882260f3f";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1999,7 +1999,19 @@ const DEFAULTS = {
   swatch: {hex: DEF_HEX, title: ""},
   file: {url: "", asset: "", name: "", size: 0, mime: "", hint: ""}
 };
-function spot(w){
+/* Prefer a free patch of the visible board (nearest the middle); fall back to a gentle cascade if the view is full. */
+function emptySpot(w, hh){
+  const z = ZOOM, vx = vp.scrollLeft / z, vy = vp.scrollTop / z, vw = vp.clientWidth / z, vh = vp.clientHeight / z, pad = 14;
+  const rects = [];
+  for (const it of S.items.values()){ if (it.board !== S.cur || it.col) continue; rects.push([it.x || 0, it.y || 0, (it.x || 0) + (it.w || DEFW[it.type] || 260), (it.y || 0) + heightOf(it)]); }
+  const cx = vx + vw / 2 - w / 2, cy = vy + vh / 3 - hh / 2, c = [];
+  for (let y = Math.max(24, vy + 16); y + hh < vy + vh - 8; y += 24) for (let x = Math.max(24, vx + 16); x + w < vx + vw - 8; x += 24) c.push([x, y, Math.hypot(x - cx, y - cy)]);
+  c.sort((a, b) => a[2] - b[2]);
+  for (const [x, y] of c) if (!rects.some(r => x < r[2] + pad && x + w + pad > r[0] && y < r[3] + pad && y + hh + pad > r[1])) return {x: Math.round(x), y: Math.round(y)};
+  return null;
+}
+function spot(w, hh){
+  const free = emptySpot(w, hh || 120); if (free) return free;
   const k = addCount++ % 8;
   return { x: Math.round(Math.max(24, (vp.scrollLeft + vp.clientWidth / 2) / ZOOM - w / 2) + (k - 4) * 22),
            y: Math.round(Math.max(24, (vp.scrollTop + vp.clientHeight / 3) / ZOOM - 60) + k * 22) };
@@ -2008,7 +2020,7 @@ function addItem(type, extra={}, at){
   if (!store) return null;
   const id = uid(); const w = DEFW[type];
   let pos = at;
-  if (!pos){ pos = spot(w); if (prefs.snap){ const g = prefs.grid; pos = {x: Math.round(pos.x / g) * g, y: Math.round(pos.y / g) * g}; } }
+  if (!pos){ pos = spot(w, GHOST_H[type]); if (prefs.snap){ const g = prefs.grid; pos = {x: Math.round(pos.x / g) * g, y: Math.round(pos.y / g) * g}; } }
   const data = {board: S.cur, type, x: Math.max(0, pos.x), y: Math.max(0, pos.y), w, col: null, order: Date.now(), created: Date.now(), z: Date.now(), color: "",
     ...JSON.parse(JSON.stringify(DEFAULTS[type] || {})), ...extra};
   creating.add(id); S.items.set(id, {...data, id});
@@ -2130,7 +2142,7 @@ function toolMove(e){
   if (!td.started){
     if (Math.hypot(e.clientX - td.sx, e.clientY - td.sy) < 6) return;
     if (!store) { tdrag = null; return; }
-    td.started = true; closeMenu(); closePrefs(); if (window.closeAddPop) closeAddPop();
+    td.started = true; closeMenu(); closePrefs(); document.body.classList.add("tdragging");
     td.w = td.type === "column" ? DEFW.column : DEFW[td.type]; td.h = GHOST_H[td.type] || 90;
     td.ghost = h("div", "tool-ghost");
     td.ghost.innerHTML = td.btn.querySelector("svg").outerHTML;
@@ -2159,7 +2171,7 @@ function toolEnd(){
   if (td && td.started){
     td.ghost.remove(); td.line.remove(); clearGuides();
     document.querySelectorAll(".col-list.over").forEach(x => x.classList.remove("over"));
-    document.body.classList.remove("moving", "grabbing");
+    document.body.classList.remove("moving", "grabbing", "tdragging"); if (window.closeAddPop) closeAddPop();
     toolDragged = true; setTimeout(()=>{ toolDragged = false; }, 80);
   }
   return td;
