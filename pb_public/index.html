@@ -124,6 +124,14 @@ body.ibx-open .zoom{right:346px}
 .ibx-wait{padding:6px;background:var(--bg);border-radius:6px;font-size:12.5px}
 .hbtn.on{background:var(--bg)}
 @media (max-width:700px){#inbox-panel{display:none!important}}
+.pv-host{position:relative;overflow:hidden;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:22px 22px;border-radius:8px}
+.pv-stage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;user-select:none}
+.pv-stage .card{cursor:default;touch-action:auto}
+.tr-pop{position:fixed;z-index:10100;pointer-events:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.28);background:var(--card)}
+.tr-big{z-index:10100}.tr-bigbox{background:var(--card);border-radius:12px;padding:14px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;gap:10px;align-items:center}
+.tr-bigbox b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tr-bigbar{display:flex;gap:8px}
+.tr-pvt{flex:0 0 72px;width:72px;height:72px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:2px;overflow:hidden;display:flex;cursor:pointer}
+@media (hover:none){.tr-row .tr-th{display:none}}
 .dialog.trash{width:min(580px,100%);max-height:86vh;display:flex;flex-direction:column}
 .tr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.tr-head h2{margin:0}
 .tr-list{flex:1;min-height:80px;overflow-y:auto;margin:0 -6px 14px;border-top:1px solid var(--line)}
@@ -1242,7 +1250,7 @@ window.addEventListener("resize", ()=>{ if (CM.pop) cmPlacePop(); });
 const atPoint = (x, y) => ({getBoundingClientRect: () => ({right: x + 190, bottom: y - 4, left: x, top: y})});
 let lastTouchAt = 0;
 /* ---------- app version / update check ---------- */
-const APP_BUILD = "8c0a73ba63";   /* stamped by scripts/stamp-build.py */
+const APP_BUILD = "7f0fa1272d";   /* stamped by scripts/stamp-build.py */
 async function serverBuild(){
   const r = await fetch("./index.html?v=" + Date.now(), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3492,6 +3500,72 @@ function trashLabel(g){
   const one = g.items.length === 1;
   return {title: (one ? "" : g.items.length + " cards · ") + (nm || "Empty " + head.type).replace(/\s+/g, " ").slice(0, 80), sub: one ? head.type[0].toUpperCase() + head.type.slice(1) : "", item: head.type === "image" && head.url ? head : null};
 }
+/* A faithful, non-interactive picture of a trashed group: the real cards, drawn where they sat, scaled to fit. */
+function trashPreview(g){
+  const host = h("div", "pv-host"), stage = h("div", "pv-stage"); host.append(stage);
+  let items = g.items.slice();
+  const head = items.find(i => i.type === "board" && g.boards.some(b => b.id === i.target));
+  if (head){ const inner = items.filter(i => i.board === head.target); items = inner.length ? inner : [head]; }
+  const ids = new Set(items.map(i => i.id)), tops = items.filter(i => !(i.col && ids.has(i.col))).sort((a, b) => (a.z || a.created || 0) - (b.z || b.created || 0));
+  const tmpB = [], oldC = S._counts;
+  for (const b of g.boards) if (!S.boards.has(b.id)){ S.boards.set(b.id, b); tmpB.push(b.id); }
+  S._counts = new Map(g.boards.map(b => [b.id, g.items.filter(i => i.board === b.id).length]));
+  const card = it => {
+    const el = h("div", "card t-" + it.type); el.dataset.color = it.color || "";
+    try { if (it.type === "board"){ const bd = S.boards.get(it.target); el.dataset.color = (bd && bd.color) || ""; } build(el, it); } catch(e){ el.textContent = it.type; }
+    el.querySelectorAll(".menu-btn,.resize").forEach(x => x.remove());
+    el.querySelectorAll("[contenteditable]").forEach(x => x.removeAttribute("contenteditable"));
+    el.querySelectorAll("video,audio").forEach(m => { m.preload = "none"; m.controls = false; });
+    return el;
+  };
+  try {
+    for (const it of tops){
+      const el = card(it);
+      el.style.left = (it.x || 0) + "px"; el.style.top = (it.y || 0) + "px";
+      el.style.width = (it.type === "column" ? DEFW.column : (it.w || DEFW[it.type] || 260)) + "px";
+      if (it.type === "column"){
+        const L = el.querySelector(".col-list"), kids = items.filter(k => k.col === it.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+        if (L){ for (const k of kids){ const ke = card(k); ke.classList.add("in-col"); L.append(ke); } L.classList.toggle("empty", !kids.length); }
+      }
+      stage.append(el);
+    }
+  } finally { for (const id of tmpB) S.boards.delete(id); S._counts = oldC; }
+  return host;
+}
+/* Call once the host is in the page: measures the cards and scales the picture to fit the box. */
+function fitPreview(host, maxW, maxH, maxScale){
+  const stage = host.firstChild, kids = [...stage.children];
+  if (!kids.length){ host.style.width = maxW + "px"; host.style.height = Math.min(maxH, 80) + "px"; return; }
+  let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0;
+  for (const el of kids){ const x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + el.offsetWidth); y1 = Math.max(y1, y + el.offsetHeight); }
+  const pad = 14, W = x1 - x0 + pad * 2, H = y1 - y0 + pad * 2, k = Math.min(maxScale || 1, maxW / W, maxH / H);
+  stage.style.width = W + "px"; stage.style.height = H + "px";
+  for (const el of kids){ el.style.left = (parseFloat(el.style.left) - x0 + pad) + "px"; el.style.top = (parseFloat(el.style.top) - y0 + pad) + "px"; }
+  stage.style.transform = "scale(" + k + ")";
+  host.style.width = Math.ceil(W * k) + "px"; host.style.height = Math.ceil(H * k) + "px";
+}
+let trPop = null;
+function hideTrashPop(){ if (trPop){ trPop.remove(); trPop = null; } }
+function showTrashPop(g, row, dlg){
+  hideTrashPop();
+  const pop = h("div", "tr-pop"), host = trashPreview(g); pop.append(host); document.body.append(pop); trPop = pop;
+  const dr = dlg.getBoundingClientRect(), rr = row.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+  const room = Math.max(vw - dr.right, dr.left) - 28, w = Math.max(240, Math.min(440, room));
+  fitPreview(host, w, Math.min(420, vh - 40), 1);
+  const pw = host.offsetWidth + 2, ph = host.offsetHeight + 2;
+  const left = vw - dr.right >= dr.left ? dr.right + 14 : dr.left - 14 - pw;
+  pop.style.left = Math.max(8, Math.min(left, vw - pw - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(rr.top + rr.height / 2 - ph / 2, vh - ph - 8)) + "px";
+}
+function openTrashBig(g, lb){
+  const ov = h("div", "overlay tr-big"), box = h("div", "tr-bigbox"), host = trashPreview(g);
+  const bar = h("div", "tr-bigbar"), rs = h("button", "btn", "Restore"), cl = h("button", "btn ghost", "Close"); rs.type = cl.type = "button";
+  bar.append(rs, cl); box.append(h("b", "", lb.title), host, bar); ov.append(box); document.body.append(ov);
+  fitPreview(host, Math.min(innerWidth - 56, 640), innerHeight - 190, 1.4);
+  const close = () => ov.remove();
+  ov.addEventListener("pointerdown", e => { if (e.target === ov) close(); }); cl.addEventListener("click", close);
+  rs.addEventListener("click", () => { close(); restoreGroup(g.tg); });
+}
 function openTrash(){
   if (document.querySelector(".trash-ov")) return;
   closePrefs(); closeMenu();
@@ -3502,11 +3576,16 @@ function openTrash(){
   const list = h("div", "tr-list");
   const row = h("div", "row"), closeB = h("button", "btn", "Done"); row.append(closeB);
   dl.append(head, note, list, row); ov.append(dl); document.body.append(ov);
-  const close = () => { trashDraw = null; ov.remove(); document.removeEventListener("keydown", key, true); };
+  const close = () => { trashDraw = null; hideTrashPop(); ov.remove(); document.removeEventListener("keydown", key, true); };
   const key = e => { if (e.key === "Escape" && !document.querySelector(".overlay:not(.trash-ov)")){ e.preventDefault(); close(); } };
   document.addEventListener("keydown", key, true);
+  let lastSig = "";
+  const touchy = matchMedia("(hover:none)").matches, io = touchy && "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ io.unobserve(en.target); en.target._mk(); } }), {root: list}) : null;
   const draw = () => {
     const gs = trashGroups().sort((a, b) => b.deleted - a.deleted);
+    const sig = gs.map(g => g.tg + ":" + g.items.length + ":" + g.boards.length).join("|");
+    if (sig === lastSig && list.childElementCount) return;
+    lastSig = sig; hideTrashPop();
     empty.disabled = !gs.length; list.textContent = "";
     if (!gs.length){ list.append(h("div", "tr-empty", "The trash is empty.")); return; }
     for (const g of gs){
@@ -3518,7 +3597,13 @@ function openTrash(){
       rs.type = del.type = "button";
       rs.addEventListener("click", ()=>restoreGroup(g.tg));
       del.addEventListener("click", ()=>modal({title: "Delete forever?", text: "“" + lb.title + "” and its uploaded files will be permanently deleted. This can't be undone.", ok: "Delete forever", danger: true, onOk: ()=>purgeGroups(new Set([g.tg]), false)}));
-      act.append(rs, del); r.append(th, tx, act); list.append(r);
+      act.append(rs, del); r.append(th, tx);
+      if (touchy){
+        const tb = h("button", "tr-pvt"); tb.type = "button"; tb.setAttribute("aria-label", "Enlarge preview of " + lb.title);
+        tb._mk = () => { const hst = trashPreview(g); tb.append(hst); fitPreview(hst, 68, 68, 1); hst.style.margin = "auto"; };
+        tb.addEventListener("click", () => openTrashBig(g, lb)); r.append(tb); io.observe(tb);
+      } else { r.addEventListener("mouseenter", () => showTrashPop(g, r, dl)); r.addEventListener("mouseleave", hideTrashPop); }
+      r.append(act); list.append(r);
     }
   };
   trashDraw = draw; draw();
